@@ -7,32 +7,34 @@
   3. 如果想要在iframe页面也执行的话需要增加：allFrames: true，或者指定iframeID执行
 */
 
-chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  // 用两个 chrome.runtime.onMessage 监听器
-  // 一个监听器立即返回 true 以保持消息端口打开，另一个监听器处理实际的消息和异步操作
-  return true
+chrome.runtime.onMessage.addListener(() => {
+    // 用两个 chrome.runtime.onMessage 监听器
+    // 一个监听器立即返回 true 以保持消息端口打开，另一个监听器处理实际的消息和异步操作
+    return true
 })
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.action === "test123") {
-    // 在事件tab 执行脚本，前提是要添加host_permissions
-    chrome.scripting.executeScript({
-      target: { tabId: sender.tab.id },
-      func: injectScript
-    })
-    // 注入CSS
-    // chrome.scripting.insertCSS
-    // 移除CSS
-    // chrome.scripting.removeCSS
-  }
+    if (message.action === "test123") {
+        // 在事件tab 执行脚本，前提是要添加host_permissions
+        chrome.scripting.executeScript({
+            target: {tabId: sender.tab.id},
+            func: injectScript
+        }).then(r => {
+            console.log(r)
+        })
+        // 注入CSS
+        // chrome.scripting.insertCSS
+        // 移除CSS
+        // chrome.scripting.removeCSS
+    }
 })
 
 //注入页面执行的函数
 function injectScript() {
-  // 可以想本地js 一样操作DOM
-  let axhub = document.getElementById("axhubSync")
-  axhub.style.cssText = "display: none;"
-  alert("我是从background 中注入执行的js")
+    // 可以想本地js 一样操作DOM
+    let axhub = document.getElementById("axhubSync")
+    axhub.style.cssText = "display: none;"
+    alert("我是从background 中注入执行的js")
 }
 
 

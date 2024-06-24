@@ -6,15 +6,15 @@ function injectIcon() {
     li.id = "pmtoolkit-icon-li"
     li.style.cssText = "font-size: 20px;"
     li.innerHTML = `<a><span id="pmtoolkit-icon-span">
-    <svg viewBox="0 0 1024 1024" version="1.1" xmlns="http://www.w3.org/2000/svg" p-id="4292" width="16" height="16">
-        <path d="M108.544 108.544h808.96v808.96H108.544z" fill="#FFEA00" p-id="4293"></path><path d="M516.096 438.272c0-81.92-59.392-108.544-137.216-108.544h-122.88v376.832h59.392V552.96h61.44l86.016 151.552h67.584l-92.16-159.744c47.104-14.336 77.824-49.152 77.824-106.496z m-143.36 67.584h-57.344v-129.024h57.344c55.296 0 83.968 16.384 83.968 61.44s-28.672 67.584-83.968 67.584zM942.08 0H81.92C36.864 0 0 36.864 0 81.92v860.16c0 45.056 36.864 81.92 81.92 81.92h860.16c45.056 0 81.92-36.864 81.92-81.92V81.92c0-45.056-36.864-81.92-81.92-81.92z m20.48 921.6c0 22.528-18.432 40.96-40.96 40.96H102.4c-22.528 0-40.96-18.432-40.96-40.96V102.4c0-22.528 18.432-40.96 40.96-40.96h819.2c22.528 0 40.96 18.432 40.96 40.96v819.2zM706.56 329.728h-114.688v376.832h59.392v-143.36h57.344c81.92 0 141.312-38.912 141.312-120.832 0-83.968-59.392-112.64-143.36-112.64z m-4.096 186.368h-51.2v-139.264h49.152c59.392 0 92.16 16.384 92.16 65.536-2.048 49.152-30.72 73.728-90.112 73.728z" fill="" p-id="4294"></path>
+    <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+        <path d="M108.544 108.544h808.96v808.96H108.544z" fill="#FFEA00"></path><path d="M516.096 438.272c0-81.92-59.392-108.544-137.216-108.544h-122.88v376.832h59.392V552.96h61.44l86.016 151.552h67.584l-92.16-159.744c47.104-14.336 77.824-49.152 77.824-106.496z m-143.36 67.584h-57.344v-129.024h57.344c55.296 0 83.968 16.384 83.968 61.44s-28.672 67.584-83.968 67.584zM942.08 0H81.92C36.864 0 0 36.864 0 81.92v860.16c0 45.056 36.864 81.92 81.92 81.92h860.16c45.056 0 81.92-36.864 81.92-81.92V81.92c0-45.056-36.864-81.92-81.92-81.92z m20.48 921.6c0 22.528-18.432 40.96-40.96 40.96H102.4c-22.528 0-40.96-18.432-40.96-40.96V102.4c0-22.528 18.432-40.96 40.96-40.96h819.2c22.528 0 40.96 18.432 40.96 40.96v819.2zM706.56 329.728h-114.688v376.832h59.392v-143.36h57.344c81.92 0 141.312-38.912 141.312-120.832 0-83.968-59.392-112.64-143.36-112.64z m-4.096 186.368h-51.2v-139.264h49.152c59.392 0 92.16 16.384 92.16 65.536-2.048 49.152-30.72 73.728-90.112 73.728z" fill=""></path>
     </svg>
 </span></a>`
 
     let ul = document.getElementById("inspectControlFrameHeader")
     ul.appendChild(li)
 
-    span = document.getElementById('pmtoolkit-icon-span')
+    let span = document.getElementById('pmtoolkit-icon-span')
     span.addEventListener('mouseenter', onIconMouseEnter)
     span.addEventListener('mouseleave', onIconMouseLeave)
     span.addEventListener('click', onIconClicked)
@@ -30,12 +30,13 @@ function onIconMouseLeave() {
 
 function onIconClicked() {
     let dialog = document.getElementById('pmtoolkit-dialog')
+    let dialogRoot;
     if (dialog === null) {
         dialogRoot = document.createElement('div')
         dialogRoot.innerHTML = `<div id="pmtoolkit-dialog" tabindex="-1" class="ant-modal-wrap action-modal" style="display: none;">
     <div role="dialog" aria-labelledby="rc_unique_0" aria-modal="true" class="ant-modal upload-modal"
         style="width: 600px; transform-origin: 1041px -79px; display: none;">
-        <div tabindex="0" aria-hidden="true" style="width: 0px; height: 0px; overflow: hidden; outline: none;"></div>
+        <div tabindex="0" aria-hidden="true" style="width: 0; height: 0; overflow: hidden; outline: none;"></div>
         <div class="ant-modal-content"><button type="button" aria-label="Close" class="ant-modal-close"><span
                     class="ant-modal-close-x"><span role="img" aria-label="close"
                         class="anticon anticon-close ant-modal-close-icon"><svg viewBox="64 64 896 896"
@@ -84,7 +85,7 @@ function onIconClicked() {
                                                     aria-autocomplete="list" aria-controls="pid_list"
                                                     aria-activedescendant="pid_list_0" value=""></span><span
                                                 class="ant-select-selection-item">智能工厂1</span></div><span
-                                            class="ant-select-arrow" unselectable="on" aria-hidden="true"
+                                            class="ant-select-arrow" aria-hidden="true"
                                             style="user-select: none;"><span role="img" aria-label="down"
                                                 class="anticon anticon-down ant-select-suffix"><svg
                                                     viewBox="64 64 896 896" focusable="false" data-icon="down"
@@ -92,7 +93,7 @@ function onIconClicked() {
                                                     <path
                                                         d="M884 256h-75c-5.1 0-9.9 2.5-12.9 6.6L512 654.2 227.9 262.6c-3-4.1-7.8-6.6-12.9-6.6h-75c-6.5 0-10.3 7.4-6.5 12.7l352.6 486.1c12.8 17.6 39 17.6 51.7 0l352.6-486.1c3.9-5.3.1-12.7-6.4-12.7z">
                                                     </path>
-                                                </svg></span></span><span class="ant-select-clear" unselectable="on"
+                                                </svg></span></span><span class="ant-select-clear"
                                             aria-hidden="true" style="user-select: none;"><span role="img"
                                                 aria-label="close-circle" class="anticon anticon-close-circle"><svg
                                                     viewBox="64 64 896 896" focusable="false" data-icon="close-circle"
@@ -110,7 +111,7 @@ function onIconClicked() {
             <div class="ant-modal-footer"><button type="button" class="ant-btn ant-btn-primary"><span>同步 ( Enter
                         )</span></button></div>
         </div>
-        <div tabindex="0" aria-hidden="true" style="width: 0px; height: 0px; overflow: hidden; outline: none;"></div>
+        <div tabindex="0" aria-hidden="true" style="width: 0; height: 0; overflow: hidden; outline: none;"></div>
     </div>
 </div>`
 
@@ -118,5 +119,5 @@ function onIconClicked() {
         dialog = document.getElementById('pmtoolkit-dialog')
     }
 
-    dialog.style.cssText = 'display: block;'
+    dialog.style.cssText = ''
 }
