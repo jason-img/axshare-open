@@ -13,7 +13,8 @@
     {
       "all_frames": true,
       "css": [
-        "content/content.css"
+        "content/content.css",
+        "element/index.css"
       ],
       "js": [
         "content/content.js"
