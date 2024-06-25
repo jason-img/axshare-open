@@ -18,8 +18,6 @@ export default defineManifest({
     default_popup: 'popup.html',
     default_icon: 'img/icon-48.png',
   },
-  options_page: 'options.html',
-  devtools_page: 'devtools.html',
   background: {
     service_worker: 'src/background/index.js',
     type: 'module',
@@ -32,9 +30,6 @@ export default defineManifest({
       run_at: 'document_start',
     },
   ],
-  side_panel: {
-    default_path: 'side-panel.html',
-  },
   web_accessible_resources: [
     {
       resources: ['img/icon-16.png', 'img/icon-32.png', 'img/icon-48.png', 'img/icon-128.png'],
@@ -50,8 +45,5 @@ export default defineManifest({
     'activeTab',
     'tabs',
   ],
-  chrome_url_overrides: {
-    newtab: 'newtab.html',
-  },
   host_permissions: ['*://*:*/start.html*', 'https://*.axshare.com/'],
 })
