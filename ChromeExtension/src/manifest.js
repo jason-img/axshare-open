@@ -26,7 +26,7 @@ export default defineManifest({
   },
   content_scripts: [
     {
-      all_frames: true,
+      all_frames: false,
       matches: ['<all_urls>'],
       js: ['src/contentScript/index.js'],
       run_at: 'document_start',

@@ -3,19 +3,25 @@ import App from './Content.vue'
 import ElementPlus from 'element-plus' // vue3 中需使用 ElementPlus
 import 'element-plus/dist/index.css'
 
-document.addEventListener('DOMContentLoaded', function () {
+document.addEventListener('DOMContentLoaded', function() {
   const div = document.createElement('div')
-  div.id = 'crx3-vue3-template'
+  div.id = 'pmtoolkit-root'
   document.body.appendChild(div)
   createApp(App)
     // .use(store)
     .use(ElementPlus)
-    .mount('#crx3-vue3-template')
+    .mount('#pmtoolkit-root')
 
   injectIcon()
 })
 
 function injectIcon() {
+  let ul = document.getElementById('inspectControlFrameHeader')
+  if (ul == null) {
+    console.error('inspectControlFrameHeader is null')
+    return
+  }
+
   let li = document.createElement('li')
   li.id = 'pmtoolkit-icon-li'
   li.style.cssText = 'font-size: 20px;'
@@ -25,10 +31,7 @@ function injectIcon() {
     </svg>
 </span></a>`
 
-  let ul = document.getElementById('inspectControlFrameHeader')
-  if (ul !== null) {
-    ul.appendChild(li)
-  }
+  ul.appendChild(li)
 
   let span = document.getElementById('pmtoolkit-icon-span')
   span.addEventListener('mouseenter', onIconMouseEnter)

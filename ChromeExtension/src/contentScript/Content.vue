@@ -1,6 +1,6 @@
 <template>
-  <div class="crx3-vue3-template">
-    <el-alert title="this is 'crx3-vue3-template' content page" type="success" />
+  <div class="axshare-root">
+    <el-alert title="this is 'pmtoolkit.org - axshare' content page" type="success" />
   </div>
 </template>
 
@@ -18,7 +18,7 @@ export default {
 </script>
 
 <style scoped>
-.crx3-vue3-template {
+.axshare-root {
   position: fixed;
   top: 50px;
   width: 50%;
