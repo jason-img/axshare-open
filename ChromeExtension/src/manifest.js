@@ -25,7 +25,7 @@ export default defineManifest({
   content_scripts: [
     {
       all_frames: false,
-      matches: ['<all_urls>'],
+      matches: ['*://*.axshare.com/', '*://*/start.html'],
       js: ['src/contentScript/index.js'],
       run_at: 'document_end',
     },
@@ -34,7 +34,7 @@ export default defineManifest({
     {
       resources: ['img/icon-16.png', 'img/icon-32.png', 'img/icon-48.png', 'img/icon-128.png'],
       matches: [],
-    },
+    }
   ],
   permissions: [
     'sidePanel',
@@ -44,6 +44,5 @@ export default defineManifest({
     'debugger',
     'activeTab',
     'tabs',
-  ],
-  host_permissions: ['*://*:*/start.html*', 'https://*.axshare.com/'],
+  ]
 })
