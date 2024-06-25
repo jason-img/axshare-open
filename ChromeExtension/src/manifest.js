@@ -34,7 +34,7 @@ export default defineManifest({
     {
       resources: ['img/icon-16.png', 'img/icon-32.png', 'img/icon-48.png', 'img/icon-128.png'],
       matches: [],
-    }
+    } // 构建后，需检查新增的matches 是否正确（web_accessible_resources.matches 地址路径不能为二级目录）
   ],
   permissions: [
     'sidePanel',
