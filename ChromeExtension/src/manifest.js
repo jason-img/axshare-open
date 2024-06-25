@@ -26,12 +26,14 @@ export default defineManifest({
   },
   content_scripts: [
     {
+      all_frames: true,
       matches: ['<all_urls>'],
       js: ['src/contentScript/index.js'],
+      run_at: 'document_start',
     },
   ],
   side_panel: {
-    default_path: 'sidepanel.html',
+    default_path: 'side-panel.html',
   },
   web_accessible_resources: [
     {
@@ -39,8 +41,17 @@ export default defineManifest({
       matches: [],
     },
   ],
-  permissions: ['sidePanel', 'storage'],
+  permissions: [
+    'sidePanel',
+    'storage',
+    'notifications',
+    'scripting',
+    'debugger',
+    'activeTab',
+    'tabs',
+  ],
   chrome_url_overrides: {
     newtab: 'newtab.html',
   },
+  host_permissions: ['*://*:*/start.html*', 'https://*.axshare.com/'],
 })

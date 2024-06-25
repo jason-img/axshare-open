@@ -20,5 +20,7 @@ package
 .history
 *.log
 
+*.mjs
+
 # secrets
 secrets.*.js
