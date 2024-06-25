@@ -1,4 +1,6 @@
 .idea
+.vscode
+node_modules
 static
 __pycache__
 .pyc
