@@ -27,7 +27,7 @@ export default defineManifest({
       all_frames: false,
       matches: ['<all_urls>'],
       js: ['src/contentScript/index.js'],
-      run_at: 'document_start',
+      run_at: 'document_end',
     },
   ],
   web_accessible_resources: [
