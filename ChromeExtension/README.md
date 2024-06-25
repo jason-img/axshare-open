@@ -1,4 +1,4 @@
-# my-crx
+# pmtoolket_extension
 
 > a chrome extension tools built with Vite + Vue, and Manifest v3
 
@@ -13,7 +13,7 @@
 run the command
 
 ```shell
-$ cd my-crx
+$ cd pmtoolket_extension
 
 $ npm run dev
 ```
@@ -21,7 +21,7 @@ $ npm run dev
 ### Chrome Extension Developer Mode
 
 1. set your Chrome browser 'Developer mode' up
-2. click 'Load unpacked', and select `my-crx/build` folder
+2. click 'Load unpacked', and select `pmtoolket_extension/build` folder
 
 ### Nomal FrontEnd Developer Mode
 

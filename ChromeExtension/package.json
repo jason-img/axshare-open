@@ -1,8 +1,8 @@
 {
-  "name": "my-crx",
-  "displayName": "my-crx",
-  "version": "0.0.0",
-  "author": "no one",
+  "name": "pmtoolket_extension",
+  "displayName": "AxShare - pmtoolket.org",
+  "version": "0.0.1",
+  "author": "Jason",
   "description": "",
   "type": "module",
   "license": "MIT",
