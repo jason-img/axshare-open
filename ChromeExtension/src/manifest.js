@@ -25,7 +25,11 @@ export default defineManifest({
   content_scripts: [
     {
       all_frames: false,
-      matches: ['*://*.axshare.com/', '*://*/start.html'],
+      matches: [
+        "*://*/start.html",
+        "*://*.axshare.com/",
+        "file:///*/start.html"
+      ],
       js: ['src/contentScript/index.js'],
       run_at: 'document_end',
     },
@@ -34,15 +38,13 @@ export default defineManifest({
     {
       resources: ['img/icon-16.png', 'img/icon-32.png', 'img/icon-48.png', 'img/icon-128.png'],
       matches: [],
-    } // 构建后，需检查新增的matches 是否正确（web_accessible_resources.matches 地址路径不能为二级目录）
+    } // 构建后，需检查新增的matches 是否正确，可以简单的设置为<all_urls>（此处matches 地址路径不能为二级目录）
   ],
   permissions: [
-    'sidePanel',
-    'storage',
     'notifications',
     'scripting',
     'debugger',
     'activeTab',
-    'tabs',
+    'tabs'
   ]
 })
