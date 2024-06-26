@@ -1,85 +1,3 @@
-<template>
-  <div class="axshare-root">
-    <el-dialog title="原型同步 - pmtoolkit.org" width="500" v-model="formDialogVisible">
-      <el-form
-        ref="ruleFormRef"
-        :model="ruleForm"
-        :rules="formRules"
-        label-width="auto"
-        class="demo-ruleForm"
-        status-icon
-      >
-        <el-form-item label="同步到" :label-width="formLabelWidth" prop="serverType">
-          <el-radio-group v-model="ruleForm.serverType" class="ml-4" :change="onServerTypeChanged">
-            <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org</el-radio>
-            <el-radio :value="1" size="large">自建服务器</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth"
-                      prop="serverAddress">
-          <el-input v-model="ruleForm.serverAddress" />
-        </el-form-item>
-        <el-form-item v-if="currentToken !== ''" label="项目" :label-width="formLabelWidth" prop="currentProjectId">
-          <el-select
-            v-model="ruleForm.currentProjectId"
-            placeholder="请选择或新增项目"
-            filterable
-            remote
-            remote-show-suffix
-            :remote-method="getRemoteProjects"
-            :loading="loadingProject"
-          >
-            <el-option
-              v-for="project in projectOptions"
-              :key="project.id"
-              :label="project.name"
-              :value="project.id"
-            />
-            <template #footer>
-              <el-button v-if="!isAddingProject" text bg size="small" @click="onAddingProject">新增项目</el-button>
-              <template v-else>
-                <el-input
-                  v-model="addingProjectName"
-                  class="option-input"
-                  placeholder="请输入项目名称"
-                  size="small"
-                  style="margin-bottom: 5px;"
-                />
-                <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
-                <el-button size="small" @click="clearAddingState">取消</el-button>
-              </template>
-            </template>
-          </el-select>
-        </el-form-item>
-        <el-form-item v-else :label-width="formLabelWidth">
-          <el-button type="primary" @click="goAuth">去授权</el-button>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="formDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="onSubmitForm">同步</el-button>
-        </div>
-      </template>
-    </el-dialog>
-    <el-dialog
-      v-model="syncDialogVisible"
-      title="同步中..."
-      width="600"
-    >
-      <span>This is a message</span>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="syncDialogVisible = false">Cancel</el-button>
-          <el-button type="primary" @click="syncDialogVisible = false">
-            Confirm
-          </el-button>
-        </div>
-      </template>
-    </el-dialog>
-  </div>
-</template>
-
 <script setup>
 import { onMounted, ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
@@ -321,6 +239,88 @@ function onIconClicked() {
   formDialogVisible.value = true
 }
 </script>
+
+<template>
+  <div class="axshare-root">
+    <el-dialog title="原型同步 - pmtoolkit.org" width="500" v-model="formDialogVisible">
+      <el-form
+        ref="ruleFormRef"
+        :model="ruleForm"
+        :rules="formRules"
+        label-width="auto"
+        class="demo-ruleForm"
+        status-icon
+      >
+        <el-form-item label="同步到" :label-width="formLabelWidth" prop="serverType">
+          <el-radio-group v-model="ruleForm.serverType" class="ml-4" :change="onServerTypeChanged">
+            <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org</el-radio>
+            <el-radio :value="1" size="large">自建服务器</el-radio>
+          </el-radio-group>
+        </el-form-item>
+        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth"
+                      prop="serverAddress">
+          <el-input v-model="ruleForm.serverAddress" />
+        </el-form-item>
+        <el-form-item v-if="currentToken !== ''" label="项目" :label-width="formLabelWidth" prop="currentProjectId">
+          <el-select
+            v-model="ruleForm.currentProjectId"
+            placeholder="请选择或新增项目"
+            filterable
+            remote
+            remote-show-suffix
+            :remote-method="getRemoteProjects"
+            :loading="loadingProject"
+          >
+            <el-option
+              v-for="project in projectOptions"
+              :key="project.id"
+              :label="project.name"
+              :value="project.id"
+            />
+            <template #footer>
+              <el-button v-if="!isAddingProject" text bg size="small" @click="onAddingProject">新增项目</el-button>
+              <template v-else>
+                <el-input
+                  v-model="addingProjectName"
+                  class="option-input"
+                  placeholder="请输入项目名称"
+                  size="small"
+                  style="margin-bottom: 5px;"
+                />
+                <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                <el-button size="small" @click="clearAddingState">取消</el-button>
+              </template>
+            </template>
+          </el-select>
+        </el-form-item>
+        <el-form-item v-else :label-width="formLabelWidth">
+          <el-button type="primary" @click="goAuth">去授权</el-button>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="formDialogVisible = false">取消</el-button>
+          <el-button type="primary" @click="onSubmitForm">同步</el-button>
+        </div>
+      </template>
+    </el-dialog>
+    <el-dialog
+      v-model="syncDialogVisible"
+      title="同步中..."
+      width="600"
+    >
+      <span>This is a message</span>
+      <template #footer>
+        <div class="dialog-footer">
+          <el-button @click="syncDialogVisible = false">Cancel</el-button>
+          <el-button type="primary" @click="syncDialogVisible = false">
+            Confirm
+          </el-button>
+        </div>
+      </template>
+    </el-dialog>
+  </div>
+</template>
 
 <style scoped>
 .axshare-root {
