@@ -10,38 +10,42 @@
         class="demo-ruleForm"
         status-icon
       >
-        <el-form-item label="同步到" :label-width="formLabelWidth">
+        <el-form-item label="同步到" :label-width="formLabelWidth" prop="serverType">
           <el-radio-group v-model="ruleForm.serverType" class="ml-4">
             <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org</el-radio>
             <el-radio :value="1" size="large">自建服务器</el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth">
+        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth"
+                      prop="serverAddress">
           <el-input v-model="ruleForm.serverAddress" />
         </el-form-item>
-        <el-form-item label="扩展密码" v-if="ruleForm.serverType===1" :label-width="formLabelWidth">
+        <el-form-item label="扩展密码" v-if="ruleForm.serverType===1" :label-width="formLabelWidth" prop="serverPass">
           <el-input v-model="ruleForm.serverPass" />
         </el-form-item>
-        <el-form-item label="项目" :label-width="formLabelWidth">
+        <el-form-item label="项目" :label-width="formLabelWidth" prop="currentProject">
           <el-select
-            v-model="ruleForm.project"
+            v-model="ruleForm.currentProject"
             placeholder="请选择或新增项目"
             filterable
             remote
-            reserve-keyword
             remote-show-suffix
-            :remote-method="getRemoteProject"
-            :loading="projectLoading"
+            :remote-method="getRemoteProjects"
+            :loading="loadingProject"
           >
-            <el-option label="Zone No.1" value="shanghai" />
-            <el-option label="Zone No.2" value="beijing" />
+            <el-option
+              v-for="project in projectOptions"
+              :key="project.id"
+              :label="project.name"
+              :value="project.id"
+            />
           </el-select>
         </el-form-item>
       </el-form>
       <template #footer>
         <div class="dialog-footer">
           <el-button @click="dialogFormVisible = false">取消</el-button>
-          <el-button type="primary" @click="submitForm">同步</el-button>
+          <el-button type="primary" @click="onSubmitForm">同步</el-button>
         </div>
       </template>
     </el-dialog>
@@ -51,19 +55,28 @@
 <script setup>
 import { onMounted, ref, reactive } from 'vue'
 
+// pmtoolkit token
+// const pmtoolkitToken = ref('')
+// 同步弹窗显示状态标识
 const dialogFormVisible = ref(false)
+// 表单标签宽度
 const formLabelWidth = '140px'
+// 表单校验ref
 const ruleFormRef = ref()
-const projectLoading = ref(false)
-const projects = ref([])
+// 项目下拉列表加载状态标识
+const loadingProject = ref(false)
+// 项目下拉列表可选项
+const projectOptions = ref([])
+// 表单字段
 const ruleForm = reactive({
   serverType: ref(0),
   serverAddress: '',
   serverPass: '',
-  project: '',
+  currentProject: '',
 })
 
-const rules = reactive({
+// 表单校验规则
+const rules = {
   serverType: [
     { required: true, message: '请选择服务器类型', trigger: 'change' },
   ],
@@ -74,6 +87,17 @@ const rules = reactive({
       trigger: 'blur',
     },
   ],
+  // affirm: [
+  //   {
+  //     required: true,
+  //     // 自定义校验
+  //     validator: (_1, _2, cb) => {
+  //       const { checked1 } = ruleForm
+  //       cb(checked1 ? '' : '请先阅读通知')
+  //     },
+  //     trigger: 'blur',
+  //   },
+  // ],
   serverPass: [
     {
       required: true,
@@ -81,22 +105,25 @@ const rules = reactive({
       trigger: 'blur',
     },
   ],
-  project: [
+  currentProject: [
     {
       required: true,
       message: '请选择要同步的原型项目',
       trigger: 'change',
     },
   ],
-})
+}
 
 onMounted(() => {
   injectIcon()
 })
 
 function injectIcon() {
+  /*
+  * 向页面插入Icon 按钮，点击后显示同步窗口
+  */
   let ul = document.getElementById('inspectControlFrameHeader')
-  if (ul == null) {
+  if (ul === null) {
     console.error('inspectControlFrameHeader is null')
     return
   }
@@ -114,45 +141,57 @@ function injectIcon() {
   ul.appendChild(li)
 
   let icon = document.getElementById('pmtoolkit-icon')
-  // icon.addEventListener('mouseenter', onIconMouseEnter)
-  // icon.addEventListener('mouseleave', onIconMouseLeave)
   icon.addEventListener('click', onIconClicked)
 }
 
-const submitForm = async (formEl) => {
-  console.log('SyncProject')
-  if (!formEl) return
-  await formEl.validate((valid, fields) => {
+async function onSubmitForm() {
+  /*
+  * TODO 提交表单
+  */
+  console.log('onSubmitForm')
+  await ruleFormRef.value.validate((valid, fields) => {
     if (valid) {
-      console.log('submit!')
+      console.log('表单校验通过，Fake Submit!')
     } else {
-      console.log('error submit!', fields)
+      console.log('表单校验失败 ->', fields)
     }
   })
 }
 
-function getRemoteProject(query) {
-  const myList = [
-    '123',
-    '234',
-    '345'
+function getRemoteProjects(query) {
+  /*
+  * TODO 请求项目列表
+  */
+  console.log('getRemoteProjects, query ->', query)
+  const fakeList = [
+    { id: 1, name: '项目1' },
+    { id: 2, name: '项目2' },
+    { id: 3, name: '项目3' },
   ]
   if (query) {
-    projectLoading.value = true
+    console.log('fake send request...')
+    loadingProject.value = true
     setTimeout(() => {
-      projectLoading.value = false
-      projects.value = myList
-      // projects.value = myList.value.filter((item) => {
-      //   return item.label.toLowerCase().includes(query.toLowerCase())
-      // })
+      projectOptions.value = fakeList.filter((item) => {
+        return item.name.toLowerCase().includes(query.toLowerCase())
+      })
+      loadingProject.value = false
     }, 200)
-  } else {
-    projects.value = []
+  } else if (projectOptions.value.length === 0) {
+    // query 为空，且projectOptions 为空，表示首次请求全部
+    loadingProject.value = true
+    setTimeout(() => {
+      projectOptions.value = fakeList
+      loadingProject.value = false
+    }, 1000)
   }
 }
 
 function onIconClicked() {
-  dialogFormVisible.value = !dialogFormVisible.value
+  /*
+  * 点击Icon 图标，显示同步弹窗
+  */
+  dialogFormVisible.value = true
 }
 </script>
 
