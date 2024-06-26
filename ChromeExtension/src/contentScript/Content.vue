@@ -3,9 +3,8 @@
     <el-dialog title="原型同步 - pmtoolkit.org" width="600px" v-model="dialogFormVisible">
       <el-form
         ref="ruleFormRef"
-        style="max-width: 600px"
         :model="ruleForm"
-        :rules="rules"
+        :rules="formRules"
         label-width="auto"
         class="demo-ruleForm"
         status-icon
@@ -23,9 +22,9 @@
         <el-form-item label="扩展密码" v-if="ruleForm.serverType===1" :label-width="formLabelWidth" prop="serverPass">
           <el-input v-model="ruleForm.serverPass" />
         </el-form-item>
-        <el-form-item label="项目" :label-width="formLabelWidth" prop="currentProject">
+        <el-form-item label="项目" :label-width="formLabelWidth" prop="currentProjectId">
           <el-select
-            v-model="ruleForm.currentProject"
+            v-model="ruleForm.currentProjectId"
             placeholder="请选择或新增项目"
             filterable
             remote
@@ -39,6 +38,20 @@
               :label="project.name"
               :value="project.id"
             />
+            <template #footer>
+              <el-button v-if="!isAddingProject" text bg size="small" @click="onAddingProject">新增项目</el-button>
+              <template v-else>
+                <el-input
+                  v-model="addingProjectName"
+                  class="option-input"
+                  placeholder="请输入项目名称"
+                  size="small"
+                  style="margin-bottom: 5px;"
+                />
+                <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                <el-button size="small" @click="clearAddingState">取消</el-button>
+              </template>
+            </template>
           </el-select>
         </el-form-item>
       </el-form>
@@ -54,6 +67,7 @@
 
 <script setup>
 import { onMounted, ref, reactive } from 'vue'
+import { ElMessage } from 'element-plus'
 
 // pmtoolkit token
 // const pmtoolkitToken = ref('')
@@ -72,11 +86,15 @@ const ruleForm = reactive({
   serverType: ref(0),
   serverAddress: '',
   serverPass: '',
-  currentProject: '',
+  currentProjectId: '',
 })
+// 添加项目状态标识
+const isAddingProject = ref(false)
+// 添加的项目名称
+const addingProjectName = ref('')
 
 // 表单校验规则
-const rules = {
+const formRules = {
   serverType: [
     { required: true, message: '请选择服务器类型', trigger: 'change' },
   ],
@@ -105,11 +123,11 @@ const rules = {
       trigger: 'blur',
     },
   ],
-  currentProject: [
+  currentProjectId: [
     {
       required: true,
       message: '请选择要同步的原型项目',
-      trigger: 'change',
+      trigger: 'submit',
     },
   ],
 }
@@ -183,8 +201,50 @@ function getRemoteProjects(query) {
     setTimeout(() => {
       projectOptions.value = fakeList
       loadingProject.value = false
-    }, 1000)
+    }, 200)
   }
+}
+
+function onAddingProject() {
+  /*
+  * TODO 点击“添加项目”按钮
+  */
+  console.log('onAddingProject')
+  isAddingProject.value = true
+}
+
+function onAddProjectConfirm() {
+  /*
+  * TODO 确认添加项目
+  */
+  console.log('onAddProjectConfirm')
+
+  if (addingProjectName.value) {
+    setTimeout(() => {
+      const fakeNewProject = { id: 666, name: addingProjectName.value }
+      projectOptions.value.push({
+        id: fakeNewProject.id,
+        name: fakeNewProject.name,
+      })
+      ruleForm.currentProjectId = fakeNewProject.id
+      clearAddingState()
+    }, 500)
+  } else {
+    ElMessage({
+      message: '项目名称不能为空',
+      type: 'error',
+    })
+  }
+}
+
+function clearAddingState() {
+  /*
+  * TODO 取消添加项目
+  */
+  console.log('clearAddingState')
+
+  addingProjectName.value = ''
+  isAddingProject.value = false
 }
 
 function onIconClicked() {
