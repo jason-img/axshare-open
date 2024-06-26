@@ -1,17 +1,14 @@
 <script setup>
-import { onMounted, ref, reactive } from 'vue'
+import { onMounted, ref, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
 // 当前服务器 token
 const currentToken = ref('')
 // 服务器 token 字典
-const serverTokens = ref({
-  'axshare.pmtoolkit.org': '',
-})
+const serverTokens = ref({ 'axshare.pmtoolkit.org': '' })
+
 // 状态标识：表单弹窗显示
 const formDialogVisible = ref(false)
-// 状态标识：同步中弹窗显示
-const syncDialogVisible = ref(false)
 // 表单标签宽度
 const formLabelWidth = '140px'
 // 表单校验ref
@@ -30,6 +27,13 @@ const ruleForm = reactive({
 const isAddingProject = ref(false)
 // 添加的项目名称
 const addingProjectName = ref('')
+
+// 状态标识：同步中弹窗显示
+const syncDialogVisible = ref(false)
+// 同步进度
+const syncPercentage = ref(0)
+// fake 定时器ID
+const intervalId = ref(0)
 
 // 表单校验规则
 const formRules = {
@@ -66,6 +70,14 @@ const formRules = {
 onMounted(() => {
   getTokenStorage()
   injectIcon()
+})
+
+watch(syncPercentage, (newValue) => {
+  // fake
+  if (newValue >= 100) {
+    console.log('停止定时器')
+    window.clearInterval(intervalId.value)
+  }
 })
 
 function getTokenStorage() {
@@ -155,10 +167,27 @@ async function onSubmitForm() {
       console.log('表单校验通过，Fake Submit!')
       formDialogVisible.value = false
       syncDialogVisible.value = true
+
+      // fake
+      intervalId.value = setInterval(() => {
+        syncPercentage.value += 5
+      }, 100)
     } else {
       console.log('表单校验失败 ->', fields)
     }
   })
+}
+
+function onSyncCanceled() {
+  /*
+  * 取消正在进行中的同步
+  */
+  syncPercentage.value = 0
+  syncDialogVisible.value = false
+  formDialogVisible.value = true
+
+  // fake
+  window.clearInterval(intervalId.value)
 }
 
 function getRemoteProjects(query) {
@@ -309,13 +338,17 @@ function onIconClicked() {
       title="同步中..."
       width="600"
     >
-      <span>This is a message</span>
+      <el-progress
+        :text-inside="true"
+        :stroke-width="26"
+        :percentage="syncPercentage"
+        striped
+        style="margin: 50px 10px;"
+      />
       <template #footer>
         <div class="dialog-footer">
-          <el-button @click="syncDialogVisible = false">Cancel</el-button>
-          <el-button type="primary" @click="syncDialogVisible = false">
-            Confirm
-          </el-button>
+          <el-button v-if="syncPercentage < 100" type="danger" @click="onSyncCanceled">取消</el-button>
+          <el-button v-else type="primary" @click="syncDialogVisible = false">完成</el-button>
         </div>
       </template>
     </el-dialog>
