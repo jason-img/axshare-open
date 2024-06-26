@@ -1,65 +1,68 @@
 <template>
   <div class="axshare-root">
     <el-dialog title="原型同步 - pmtoolkit.org" width="600px" v-model="dialogFormVisible">
-      <el-form
-        ref="ruleFormRef"
-        :model="ruleForm"
-        :rules="formRules"
-        label-width="auto"
-        class="demo-ruleForm"
-        status-icon
-      >
-        <el-form-item label="同步到" :label-width="formLabelWidth" prop="serverType">
-          <el-radio-group v-model="ruleForm.serverType" class="ml-4">
-            <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org</el-radio>
-            <el-radio :value="1" size="large">自建服务器</el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth"
-                      prop="serverAddress">
-          <el-input v-model="ruleForm.serverAddress" />
-        </el-form-item>
-        <el-form-item label="扩展密码" v-if="ruleForm.serverType===1" :label-width="formLabelWidth" prop="serverPass">
-          <el-input v-model="ruleForm.serverPass" />
-        </el-form-item>
-        <el-form-item label="项目" :label-width="formLabelWidth" prop="currentProjectId">
-          <el-select
-            v-model="ruleForm.currentProjectId"
-            placeholder="请选择或新增项目"
-            filterable
-            remote
-            remote-show-suffix
-            :remote-method="getRemoteProjects"
-            :loading="loadingProject"
-          >
-            <el-option
-              v-for="project in projectOptions"
-              :key="project.id"
-              :label="project.name"
-              :value="project.id"
-            />
-            <template #footer>
-              <el-button v-if="!isAddingProject" text bg size="small" @click="onAddingProject">新增项目</el-button>
-              <template v-else>
-                <el-input
-                  v-model="addingProjectName"
-                  class="option-input"
-                  placeholder="请输入项目名称"
-                  size="small"
-                  style="margin-bottom: 5px;"
-                />
-                <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
-                <el-button size="small" @click="clearAddingState">取消</el-button>
+      <a v-if="isSyncing">Syncing...</a>
+      <template v-else>
+        <el-form
+          ref="ruleFormRef"
+          :model="ruleForm"
+          :rules="formRules"
+          label-width="auto"
+          class="demo-ruleForm"
+          status-icon
+        >
+          <el-form-item label="同步到" :label-width="formLabelWidth" prop="serverType">
+            <el-radio-group v-model="ruleForm.serverType" class="ml-4" :change="onServerTypeChange">
+              <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org</el-radio>
+              <el-radio :value="1" size="large">自建服务器</el-radio>
+            </el-radio-group>
+          </el-form-item>
+          <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth"
+                        prop="serverAddress">
+            <el-input v-model="ruleForm.serverAddress" />
+          </el-form-item>
+          <el-form-item v-if="currentToken !== ''" label="项目" :label-width="formLabelWidth" prop="currentProjectId">
+            <el-select
+              v-model="ruleForm.currentProjectId"
+              placeholder="请选择或新增项目"
+              filterable
+              remote
+              remote-show-suffix
+              :remote-method="getRemoteProjects"
+              :loading="loadingProject"
+            >
+              <el-option
+                v-for="project in projectOptions"
+                :key="project.id"
+                :label="project.name"
+                :value="project.id"
+              />
+              <template #footer>
+                <el-button v-if="!isAddingProject" text bg size="small" @click="onAddingProject">新增项目</el-button>
+                <template v-else>
+                  <el-input
+                    v-model="addingProjectName"
+                    class="option-input"
+                    placeholder="请输入项目名称"
+                    size="small"
+                    style="margin-bottom: 5px;"
+                  />
+                  <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                  <el-button size="small" @click="clearAddingState">取消</el-button>
+                </template>
               </template>
-            </template>
-          </el-select>
-        </el-form-item>
-      </el-form>
-      <template #footer>
-        <div class="dialog-footer">
-          <el-button @click="dialogFormVisible = false">取消</el-button>
-          <el-button type="primary" @click="onSubmitForm">同步</el-button>
-        </div>
+            </el-select>
+          </el-form-item>
+          <el-form-item v-else :label-width="formLabelWidth">
+            <el-button @click="goAuth">去授权</el-button>
+          </el-form-item>
+        </el-form>
+        <template #footer>
+          <div class="dialog-footer">
+            <el-button @click="dialogFormVisible = false">取消</el-button>
+            <el-button type="primary" @click="onSubmitForm">同步</el-button>
+          </div>
+        </template>
       </template>
     </el-dialog>
   </div>
@@ -69,8 +72,13 @@
 import { onMounted, ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 
+// 状态标识：是否同步中
+const isSyncing = ref(false)
 // pmtoolkit token
-// const pmtoolkitToken = ref('')
+const currentToken = ref('')
+const serverTokens = ref([
+  { name: 'pmtoolkit.org', token: '' },
+])
 // 同步弹窗显示状态标识
 const dialogFormVisible = ref(false)
 // 表单标签宽度
@@ -85,7 +93,6 @@ const projectOptions = ref([])
 const ruleForm = reactive({
   serverType: ref(0),
   serverAddress: '',
-  serverPass: '',
   currentProjectId: '',
 })
 // 添加项目状态标识
@@ -116,13 +123,6 @@ const formRules = {
   //     trigger: 'blur',
   //   },
   // ],
-  serverPass: [
-    {
-      required: true,
-      message: '请输入服务器密码',
-      trigger: 'blur',
-    },
-  ],
   currentProjectId: [
     {
       required: true,
@@ -160,6 +160,23 @@ function injectIcon() {
 
   let icon = document.getElementById('pmtoolkit-icon')
   icon.addEventListener('click', onIconClicked)
+}
+
+function onServerTypeChange() {
+  /*
+  * TODO 更改服务器类型
+  */
+  console.log('onServerTypeChange')
+}
+
+function goAuth() {
+  /*
+  * TODO goAuth
+  */
+  console.log('goAuth currentToken.value =', currentToken.value)
+
+  currentToken.value = 'fakeToken'
+  console.log('goAuth currentToken.value =', currentToken.value)
 }
 
 async function onSubmitForm() {
