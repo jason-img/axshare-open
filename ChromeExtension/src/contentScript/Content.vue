@@ -70,21 +70,21 @@ onMounted(() => {
 
 function getTokenStorage() {
   /*
-  * TODO 获取已授权的服务器 token
+  * 从storage 获取服务器token
   */
-  console.log('getTokenStorage')
-
-  serverTokens.value = {
-    'axshare.pmtoolkit.org': 'fake_token',
-  }
-  currentToken.value = serverTokens['axshare.pmtoolkit.org']
+  chrome.storage.sync.get(['tokens'], (result) => {
+    if (result.tokens) {
+      serverTokens.value = result.tokens
+      currentToken.value = serverTokens['axshare.pmtoolkit.org']
+    }
+  })
 }
 
 function setTokenStorage() {
   /*
-  * TODO 保存已授权的服务器 token
+  * 将服务器token 保存到storage
   */
-  console.log('setTokenStorage')
+  chrome.storage.sync.set({ tokens: serverTokens })
 }
 
 function injectIcon() {
