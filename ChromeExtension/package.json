@@ -1,5 +1,5 @@
 {
-  "name": "pmtoolket_extension",
+  "name": "pmtoolket_axshare",
   "displayName": "AxShareOpen - pmtoolkit.org",
   "version": "0.0.1",
   "author": "Jason",
@@ -7,10 +7,10 @@
   "type": "module",
   "license": "MIT",
   "keywords": [
-    "chrome-extension",
-    "vue",
-    "vite",
-    "create-chrome-ext"
+    "axshare",
+    "pmtoolket",
+    "产品原型",
+	"axhub"
   ],
   "engines": {
     "node": ">=14.18.0"
