@@ -42,6 +42,7 @@ export default defineManifest({
   ],
   permissions: [
     'notifications',
+    'storage',
     'scripting',
     'debugger',
     'activeTab',
