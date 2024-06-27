@@ -1,5 +1,5 @@
 <script setup lang="js">
-import { onMounted, ref, reactive, watch } from 'vue'
+import { onMounted, ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 
 // PMT服务器 登录状态
@@ -181,7 +181,7 @@ async function goAuth() {
   /*
   * 验证 获取token
   */
-  await ruleFormRef.value.validate((valid, fields) => {
+  await ruleFormRef.value.validate((valid) => {
     if (valid) {
       let url = ''
       let currentIsAuthed  // 引用
@@ -239,15 +239,14 @@ function url2key(url) {
   * 然后把% 替换为_
   */
 
-  return encodeURIComponent(url).replace(/%/g, '_')
+  return encodeURIComponent(url).replace(/%/g, '__')
 }
 
 function key2url(key) {
   /*
   * 将url2key生成的 key 还原为url
   */
-
-  return decodeURIComponent(key.replace(/_/g, '%'))
+  return decodeURIComponent(key.replace(/__/g, '%'))
 }
 
 async function onSubmitForm() {
@@ -255,7 +254,7 @@ async function onSubmitForm() {
   * TODO 提交表单
   */
   console.log('onSubmitForm')
-  await ruleFormRef.value.validate((valid, fields) => {
+  await ruleFormRef.value.validate((valid) => {
     if (valid) {
       console.log('表单校验通过，Fake Submit! ->', ruleForm)
       formDialogVisible.value = false
@@ -267,7 +266,7 @@ async function onSubmitForm() {
       files.forEach((file, index) => {
         setTimeout(() => {
           syncPercentage.value = (index + 1) / files.length * 100
-          uploadFile(files[index])
+          uploadFile(file)
         }, 500)
       })
     }
@@ -427,7 +426,7 @@ function onIconClicked() {
             filterable
             allow-create
             default-first-option
-            :reserve-keyword="false"
+            :reserve-keyword="true"
             :validate-event="false"
             placeholder="请选择或输入，例如：https://exmple.com:8080"
             @change="onServerUrlChanged"
