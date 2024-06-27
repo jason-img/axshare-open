@@ -3,6 +3,9 @@ import { onMounted, ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import axios from 'axios'
 
+// TODO 当前文档Axure 版本
+let axureVersion = 0
+
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
