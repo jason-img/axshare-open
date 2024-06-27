@@ -271,7 +271,7 @@ async function onSubmitForm() {
       syncDialogVisible.value = true
       syncPercentage.value = 0
 
-      // TODO 基础文件路径
+      // 基础文件路径
       let baseFiles = [
         'data/document.js',
         'data/styles.css',
