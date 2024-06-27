@@ -10,7 +10,7 @@
     "axshare",
     "pmtoolket",
     "产品原型",
-	"axhub"
+    "axhub"
   ],
   "engines": {
     "node": ">=14.18.0"
