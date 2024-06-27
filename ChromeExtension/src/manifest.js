@@ -26,7 +26,7 @@ export default defineManifest({
     {
       all_frames: false,
       matches: [
-        "*://*/start.html",
+        "*://*/start.html*",
         "*://*.axshare.com/",
         "file:///*/start.html"
       ],
