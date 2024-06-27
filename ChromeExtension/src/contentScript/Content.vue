@@ -1,9 +1,12 @@
 <script setup lang="js">
 import { onMounted, ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
+import axios from 'axios'
 
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
+// pmt server
+const pmtServer = 'https://axshare.pmtoolkit.org'
 // 自建服务器 登录状态
 const customAuthed = ref(false)
 // 当前服务器 token
@@ -37,6 +40,12 @@ const addingProjectName = ref('')
 const syncDialogVisible = ref(false)
 // 同步进度
 const syncPercentage = ref(0)
+// 总文件数
+let totalFileCount = 0
+// 当前已上传文件数
+let uploadCount = 0
+// 本地start 文件所在路径
+let localhost = ''
 
 // 表单校验规则
 const formRules = {
@@ -65,6 +74,7 @@ const formRules = {
 }
 
 onMounted(() => {
+  localhost = window.location.origin + '/'
   getTokensStorage()
   injectIcon()
 })
@@ -74,7 +84,7 @@ function getTokensStorage() {
   * 从storage 获取全部服务器token
   */
   chrome.storage.sync.get(['tokens'], (result) => {
-    console.log('storage tokens ->', result.tokens)
+    // console.log('storage tokens ->', result.tokens)
     if (result.tokens) {
       // 初始化 serverTokens
       serverTokens.value = result.tokens
@@ -251,46 +261,72 @@ function key2url(key) {
 
 async function onSubmitForm() {
   /*
-  * TODO 提交表单
+  * 提交表单
   */
   console.log('onSubmitForm')
-  await ruleFormRef.value.validate((valid) => {
+  await ruleFormRef.value.validate(async (valid) => {
     if (valid) {
       console.log('表单校验通过，Fake Submit! ->', ruleForm)
       formDialogVisible.value = false
       syncDialogVisible.value = true
       syncPercentage.value = 0
 
-      // fake
-      let files = walkFile()
-      files.forEach((file, index) => {
-        setTimeout(() => {
-          syncPercentage.value = (index + 1) / files.length * 100
-          uploadFile(file)
-        }, 500)
-      })
+      // TODO 基础文件路径
+      let baseFiles = [
+        'data/document.js',
+        'data/styles.css',
+      ]
+      // 页面节点
+      const pageNodes = document.getElementsByClassName('sitemapPageLink')
+
+      // 总文件数
+      totalFileCount = baseFiles.length + pageNodes.length * 3 // TODO 计算最终的总文件数
+
+      for (let file of baseFiles) {
+        await uploadFile(file)
+      }
+
+      for (let node of pageNodes) {
+        // TODO 还有/files/页面/data.js、styles.css
+        await uploadFile(node.getAttribute('nodeurl'))
+        // TODO 还有/images/页面/btn-___u.svg、u.jpg、u**.png（根据html 引用查询？）
+      }
     }
   })
 }
 
-function walkFile() {
+async function uploadFile(filepath) {
   /*
-  * TODO 遍历需要上传的文件
+  * TODO 压缩、执行上传文件
   */
 
-  const files = ['fake filepath 1']
-  files.push('fake filepath 2')
-  files.push('fake filepath 3')
-  files.push('fake filepath 4')
-  return files
-}
+  console.log('get ->', localhost + filepath)
 
-function uploadFile(file) {
-  /*
-  * TODO 执行上传文件
-  */
+  // 获取文件
+  await axios.get(localhost + filepath, {
+    responseType: 'text', // 注意：这通常不是 axios 的标准选项，但某些库或环境可能支持
+  })
+    .then(async response => {
+      console.log('upload ->', localhost + filepath)
 
-  console.log('upload ->', file)
+      const data = response.data
+
+      let uploadUrl = ruleForm.serverType === 0 ? pmtServer : ruleForm.serverUrl
+      uploadUrl += '/project/' + ruleForm.currentProjectId + '/file/upload?file=' + filepath
+      // 执行上传
+      await axios.post(uploadUrl, data).then(async response => {
+        // 更新进度条
+        uploadCount++
+        syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+
+        console.log('response ->', response)
+      }).catch(error => {
+        console.error('上传文件失败 ->', error)
+      })
+    })
+    .catch(error => {
+      console.error('读取文件失败 ->', error)
+    })
 }
 
 function onSyncCanceled() {
