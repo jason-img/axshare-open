@@ -23,6 +23,7 @@
     "zip": "npm run build && node src/zip.js"
   },
   "dependencies": {
+    "axios": "^1.7.2",
     "element-plus": "^2.7.6",
     "vue": "^3.2.37"
   },
