@@ -1,12 +1,17 @@
-<script setup>
+<script setup lang="js">
 import { onMounted, ref, reactive, watch } from 'vue'
 import { ElMessage } from 'element-plus'
 
+// PMT服务器 登录状态
+const pmtAuthed = ref(false)
+// 自建服务器 登录状态
+const customAuthed = ref(false)
 // 当前服务器 token
 const currentToken = ref('')
+// 已登录的服务器列表
+const authedServers = ref([])
 // 服务器 token 字典
-const serverTokens = ref({ 'axshare.pmtoolkit.org': '' })
-
+const serverTokens = ref({ 'defaultServer': '' })
 // 状态标识：表单弹窗显示
 const formDialogVisible = ref(false)
 // 表单标签宽度
@@ -20,8 +25,8 @@ const projectOptions = ref([])
 // 表单字段
 const ruleForm = reactive({
   serverType: ref(0),
-  serverAddress: '',
-  currentProjectId: '',
+  serverUrl: ref(''),
+  currentProjectId: ref(''),
 })
 // 状态标识：添加项目
 const isAddingProject = ref(false)
@@ -40,24 +45,18 @@ const formRules = {
   serverType: [
     { required: true, message: '请选择服务器类型', trigger: 'change' },
   ],
-  serverAddress: [
+  serverUrl: [
     {
       required: true,
       message: '请输入服务器地址',
       trigger: 'blur',
     },
+    {
+      type: 'url',
+      message: '请输入有效的服务器地址',
+      trigger: ['blur', 'change'],
+    },
   ],
-  // affirm: [
-  //   {
-  //     required: true,
-  //     // 自定义校验
-  //     validator: (_1, _2, cb) => {
-  //       const { checked1 } = ruleForm
-  //       cb(checked1 ? '' : '请先阅读通知')
-  //     },
-  //     trigger: 'blur',
-  //   },
-  // ],
   currentProjectId: [
     {
       required: true,
@@ -68,26 +67,44 @@ const formRules = {
 }
 
 onMounted(() => {
-  getTokenStorage()
+  getTokensStorage()
   injectIcon()
 })
 
 watch(syncPercentage, (newValue) => {
-  // fake
+  // TODO fake
   if (newValue >= 100) {
     console.log('停止定时器')
     window.clearInterval(intervalId.value)
   }
 })
 
-function getTokenStorage() {
+function getTokensStorage() {
   /*
-  * 从storage 获取服务器token
+  * 从storage 获取全部服务器token
   */
   chrome.storage.sync.get(['tokens'], (result) => {
+    console.log('storage tokens ->', result.tokens)
     if (result.tokens) {
+      // 初始化 serverTokens
       serverTokens.value = result.tokens
-      currentToken.value = serverTokens['axshare.pmtoolkit.org']
+      if (serverTokens.value['defaultServer']) {
+        currentToken.value = serverTokens.value['defaultServer']
+        pmtAuthed.value = true
+      } else {
+        serverTokens.value['defaultServer'] = ''
+      }
+
+      // 初始化 authedServers
+      if (serverTokens.value) {
+        let arr = []
+        for (let k in serverTokens.value) {
+          if (k !== 'defaultServer' && serverTokens.value[k]) {
+            arr.push(key2url(k))
+          }
+        }
+        authedServers.value = arr
+      }
     }
   })
 }
@@ -96,7 +113,7 @@ function setTokenStorage() {
   /*
   * 将服务器token 保存到storage
   */
-  chrome.storage.sync.set({ tokens: serverTokens })
+  chrome.storage.sync.set({ tokens: serverTokens.value })
 }
 
 function injectIcon() {
@@ -127,34 +144,120 @@ function injectIcon() {
 
 function onServerTypeChanged() {
   /*
-  * TODO 服务器类型更改
+  * 服务器类型更改
   */
-  console.log('onServerTypeChanged')
   if (ruleForm.serverType === 0) {
-    currentToken.value = serverTokens['axshare.pmtoolkit.org']
-  } else if (ruleForm.serverAddress in serverTokens) {
-    currentToken.value = serverTokens[ruleForm.serverAddress]
+    if (serverTokens.value['defaultServer']) {
+      currentToken.value = serverTokens.value['defaultServer']
+      pmtAuthed.value = true
+    } else {
+      currentToken.value = ''
+      pmtAuthed.value = false
+    }
   } else {
-    currentToken.value = ''
+    const _key = url2key(ruleForm.serverUrl)
+    if (ruleForm.serverUrl && serverTokens.value[_key]) {
+      currentToken.value = serverTokens.value[_key]
+      customAuthed.value = true
+    } else {
+      currentToken.value = ''
+      customAuthed.value = false
+    }
   }
 }
 
-function goAuth() {
+function onServerUrlChanged() {
   /*
-  * TODO goAuth
+  * [服务器地址]字段失去焦点：更新登录状态
   */
-  ElMessage.success('Fake Auth!')
-
-  setTimeout(() => {
-    currentToken.value = 'fakeToken'
-
-    // 添加到字典
-    if (!ruleForm.serverAddress in serverTokens) {
-      serverTokens[ruleForm.serverAddress] = currentToken.value
+  ruleFormRef.value.validate((valid, fields) => {
+    if (valid || !fields.serverUrl) {
+      let _key = url2key(ruleForm.serverUrl)
+      if (serverTokens.value[_key]) {
+        customAuthed.value = true
+        currentToken.value = serverTokens.value[_key]
+      } else {
+        customAuthed.value = false
+        currentToken.value = ''
+      }
+    } else {
+      customAuthed.value = false
+      currentToken.value = ''
     }
+  })
+}
 
-    setTokenStorage()
-  }, 200)
+async function goAuth() {
+  /*
+  * 验证 获取token
+  */
+  await ruleFormRef.value.validate((valid, fields) => {
+    if (valid) {
+      let url = ''
+      let currentIsAuthed  // 引用
+      let _key = 'defaultServer'
+
+      if (ruleForm.serverType === 0) {
+        url = 'https://axshare.pmtoolkit.org/auth?redirect=' + window.location.href
+        currentIsAuthed = pmtAuthed
+      } else if (ruleForm.serverUrl) {
+        url = ruleForm.serverUrl + '/auth?redirect=' + window.location.href
+        _key = url2key(ruleForm.serverUrl)
+        currentIsAuthed = customAuthed
+      }
+
+      // TODO goAuth
+      setTimeout(() => {
+        currentToken.value = 'fakeToken->' + _key
+        serverTokens.value[_key] = currentToken.value
+        ElMessage.success('Fake Auth -> ' + url.split('#')[0])
+
+        // 更新状态
+        currentIsAuthed.value = true
+        if (authedServers.value.indexOf(ruleForm.serverUrl) === -1) {
+          authedServers.value.push(ruleForm.serverUrl)
+        }
+        setTokenStorage()
+      }, 200)
+    }
+  })
+}
+
+function cancelAuth() {
+  /*
+  * 清除当前服务器登录状态
+  */
+  if (ruleForm.serverType === 0) {
+    serverTokens.value['defaultServer'] = ''
+    currentToken.value = ''
+    pmtAuthed.value = false
+  } else if (ruleForm.serverUrl) {
+    serverTokens.value[url2key(ruleForm.serverUrl)] = ''
+    currentToken.value = ''
+    customAuthed.value = false
+    // 从已授权的服务器列表中删除
+    authedServers.value.filter(item => item !== ruleForm.serverUrl)
+  }
+
+  setTokenStorage()
+}
+
+function url2key(url) {
+  /*
+  * 将URL 转换成合法的json key
+  * 使用encodeURIComponent来编码URL，这样大部分特殊字符都会被替换为%xx的形式
+  * 然后把% 替换为_
+  */
+
+  return encodeURIComponent(url).replace(/%/g, '_')
+}
+
+function key2url(key) {
+  /*
+  * 将url2key生成的 key 还原为url
+  */
+
+  return decodeURIComponent(key.replace(/_/g, '%'))
 }
 
 async function onSubmitForm() {
@@ -164,16 +267,15 @@ async function onSubmitForm() {
   console.log('onSubmitForm')
   await ruleFormRef.value.validate((valid, fields) => {
     if (valid) {
-      console.log('表单校验通过，Fake Submit!')
+      console.log('表单校验通过，Fake Submit! ->', ruleForm)
       formDialogVisible.value = false
       syncDialogVisible.value = true
+      syncPercentage.value = 0
 
       // fake
       intervalId.value = setInterval(() => {
         syncPercentage.value += 5
       }, 100)
-    } else {
-      console.log('表单校验失败 ->', fields)
     }
   })
 }
@@ -271,7 +373,7 @@ function onIconClicked() {
 
 <template>
   <div class="axshare-root">
-    <el-dialog title="原型同步 - pmtoolkit.org" width="500" v-model="formDialogVisible">
+    <el-dialog title="原型同步 - pmtoolkit.org" width="600" v-model="formDialogVisible">
       <el-form
         ref="ruleFormRef"
         :model="ruleForm"
@@ -281,16 +383,56 @@ function onIconClicked() {
         status-icon
       >
         <el-form-item label="同步到" :label-width="formLabelWidth" prop="serverType">
-          <el-radio-group v-model="ruleForm.serverType" class="ml-4" :change="onServerTypeChanged">
-            <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org</el-radio>
-            <el-radio :value="1" size="large">自建服务器</el-radio>
+          <el-radio-group v-model="ruleForm.serverType" class="ml-4" @change="onServerTypeChanged">
+            <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org
+              <el-popconfirm
+                confirm-button-text="确认"
+                cancel-button-text="取消"
+                title="取消授权？"
+                @confirm="cancelAuth"
+              >
+                <template #reference>
+                  <el-tag v-show="pmtAuthed" type="success" effect="light" round>已授权</el-tag>
+                </template>
+              </el-popconfirm>
+            </el-radio>
+            <el-radio :value="1" size="large">自建服务器
+              <el-popconfirm
+                confirm-button-text="确认"
+                cancel-button-text="取消"
+                title="取消授权？"
+                @confirm="cancelAuth"
+              >
+                <template #reference>
+                  <el-tag v-show="customAuthed" type="success" effect="light" round>已授权</el-tag>
+                </template>
+              </el-popconfirm>
+            </el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth"
-                      prop="serverAddress">
-          <el-input v-model="ruleForm.serverAddress" />
+        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth" prop="serverUrl">
+          <el-select
+            v-model="ruleForm.serverUrl"
+            filterable
+            allow-create
+            default-first-option
+            :reserve-keyword="false"
+            :validate-event="false"
+            placeholder="请选择或输入，例如：https://exmple.com:8080"
+            @change="onServerUrlChanged"
+          >
+            <el-option
+              v-for="(item, index) in authedServers"
+              :key="index"
+              :label="item"
+              :value="item"
+            />
+          </el-select>
         </el-form-item>
-        <el-form-item v-if="currentToken !== ''" label="项目" :label-width="formLabelWidth" prop="currentProjectId">
+        <el-form-item v-if="!currentToken" :label-width="formLabelWidth">
+          <el-button type="primary" @click="goAuth">去授权</el-button>
+        </el-form-item>
+        <el-form-item v-else label="项目" :label-width="formLabelWidth" prop="currentProjectId">
           <el-select
             v-model="ruleForm.currentProjectId"
             placeholder="请选择或新增项目"
@@ -322,11 +464,10 @@ function onIconClicked() {
             </template>
           </el-select>
         </el-form-item>
-        <el-form-item v-else :label-width="formLabelWidth">
-          <el-button type="primary" @click="goAuth">去授权</el-button>
-        </el-form-item>
+
       </el-form>
-      <template #footer>
+      <template #footer
+                v-if="(ruleForm.serverType === 0 && pmtAuthed) || (ruleForm.serverType !== 0 && customAuthed)">
         <div class="dialog-footer">
           <el-button @click="formDialogVisible = false">取消</el-button>
           <el-button type="primary" @click="onSubmitForm">同步</el-button>
