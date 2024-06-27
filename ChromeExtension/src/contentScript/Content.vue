@@ -37,8 +37,6 @@ const addingProjectName = ref('')
 const syncDialogVisible = ref(false)
 // 同步进度
 const syncPercentage = ref(0)
-// fake 定时器ID
-const intervalId = ref(0)
 
 // 表单校验规则
 const formRules = {
@@ -69,14 +67,6 @@ const formRules = {
 onMounted(() => {
   getTokensStorage()
   injectIcon()
-})
-
-watch(syncPercentage, (newValue) => {
-  // TODO fake
-  if (newValue >= 100) {
-    console.log('停止定时器')
-    window.clearInterval(intervalId.value)
-  }
 })
 
 function getTokensStorage() {
@@ -273,11 +263,35 @@ async function onSubmitForm() {
       syncPercentage.value = 0
 
       // fake
-      intervalId.value = setInterval(() => {
-        syncPercentage.value += 5
-      }, 100)
+      let files = walkFile()
+      files.forEach((file, index) => {
+        setTimeout(() => {
+          syncPercentage.value = (index + 1) / files.length * 100
+          uploadFile(files[index])
+        }, 500)
+      })
     }
   })
+}
+
+function walkFile() {
+  /*
+  * TODO 遍历需要上传的文件
+  */
+
+  const files = ['fake filepath 1']
+  files.push('fake filepath 2')
+  files.push('fake filepath 3')
+  files.push('fake filepath 4')
+  return files
+}
+
+function uploadFile(file) {
+  /*
+  * TODO 执行上传文件
+  */
+
+  console.log('upload ->', file)
 }
 
 function onSyncCanceled() {
@@ -287,9 +301,6 @@ function onSyncCanceled() {
   syncPercentage.value = 0
   syncDialogVisible.value = false
   formDialogVisible.value = true
-
-  // fake
-  window.clearInterval(intervalId.value)
 }
 
 function getRemoteProjects(query) {
