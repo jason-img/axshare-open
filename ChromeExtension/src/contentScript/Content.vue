@@ -3,8 +3,8 @@ import { onMounted, ref, reactive } from 'vue'
 import { ElMessage } from 'element-plus'
 import axios from 'axios'
 
-// TODO 当前文档Axure 版本
-let axureVersion = 0
+// 当前文档Axure 版本
+let axureVersion = -1
 
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
@@ -78,9 +78,23 @@ const formRules = {
 
 onMounted(() => {
   localhost = window.location.origin + '/'
-  getTokensStorage()
   injectIcon()
+  getTokensStorage()
+  getDcoVersion()
 })
+
+function getDcoVersion() {
+  // 发送消息
+  chrome.runtime.sendMessage({ type: 'getDocVersion' })
+
+  // 监听消息，获取当前文档Axure 版本
+  window.addEventListener('message', (evt) => {
+    if (evt.data.type && evt.data.type === 'setDocVersion') {
+      axureVersion = evt.data.message
+      console.log('axureVersion ->', axureVersion)
+    }
+  }, false)
+}
 
 function getTokensStorage() {
   /*

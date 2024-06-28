@@ -1,7 +1,22 @@
 console.log('background is running')
 
 chrome.runtime.onMessage.addListener((request) => {
-  if (request.type === 'COUNT') {
-    console.log('background has received a message from popup, and count is ', request?.count)
+  if (request.type === 'getDocVersion') {
+    // 执行脚本，前提是要添加host_permissions
+    chrome.tabs.query({
+      currentWindow: true,
+      active: true,
+    }, function(tabs) {
+      if (tabs.length > 0) {
+        chrome.scripting.executeScript({
+          target: { tabId: tabs[0].id },
+          func: () => {
+            // 发送消息回 content script，这里可以访问页面的全局变量
+            window.postMessage({ type: 'setDocVersion', message: window.RP_VERSION }, '*')
+          },
+          world: 'MAIN',
+        }).catch(e => console.error('执行脚本失败 ->', e))
+      }
+    })
   }
 })
