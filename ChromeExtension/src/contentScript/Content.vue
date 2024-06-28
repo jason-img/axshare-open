@@ -5,11 +5,10 @@ import axios from 'axios'
 
 // 当前文档Axure 版本
 let axureVersion = -1
-
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
-const pmtServer = 'https://axshare.pmtoolkit.org'
+const pmtServer = 'http://localhost:8080'  // 'https://axshare.pmtoolkit.org'
 // 自建服务器 登录状态
 const customAuthed = ref(false)
 // 当前服务器 token
@@ -48,7 +47,7 @@ let totalFileCount = 0
 // 当前已上传文件数
 let uploadCount = 0
 // 本地start 文件所在路径
-let localhost = ''
+let localhost = '/'
 
 // 表单校验规则
 const formRules = {
@@ -281,69 +280,131 @@ async function onSubmitForm() {
   * 提交表单
   */
   console.log('onSubmitForm')
+
+  // 表单验证
   await ruleFormRef.value.validate(async (valid) => {
     if (valid) {
-      console.log('表单校验通过，Fake Submit! ->', ruleForm)
+      // 更新状态
       formDialogVisible.value = false
       syncDialogVisible.value = true
       syncPercentage.value = 0
 
+      // TODO debug
+      await uploadFile('3D模型详情.html', true)
+      return
+
       // 基础文件路径
-      let baseFiles = [
+      const baseFiles = [
         'data/document.js',
         'data/styles.css',
       ]
-      // 页面节点
+
+      // 获取原型页面节点
       const pageNodes = document.getElementsByClassName('sitemapPageLink')
 
       // 总文件数
-      totalFileCount = baseFiles.length + pageNodes.length * 3 // TODO 计算最终的总文件数
+      totalFileCount = baseFiles.length + pageNodes.length * 4 // html、js、css、images-zip
 
+      // 先上传基础文件
       for (let file of baseFiles) {
         await uploadFile(file)
       }
 
+      // 再循环全部页面
       for (let node of pageNodes) {
-        // TODO 还有/files/页面/data.js、styles.css
-        await uploadFile(node.getAttribute('nodeurl'))
-        // TODO 还有/images/页面/btn-___u.svg、u.jpg、u**.png（根据html 引用查询？）
+        // 页面包含 files/页面/data.js、styles.css，html 3部分
+        const nodeFiles = [
+          ['files/' + node.innerText + '/data.js'],
+          ['files/' + node.innerText + '/styles.css'],
+          [node.getAttribute('nodeurl'), true],  // 标识为页面，需要读取images
+        ]
+        // 循环上传当前页面的3 个部分
+        for (let node of nodeFiles) {
+          await uploadFile(node[0], node[1])
+        }
       }
     }
   })
 }
 
-async function uploadFile(filepath) {
+async function uploadFile(filepath, isPage = false) {
   /*
-  * TODO 压缩、执行上传文件
+  * 上传文件：调用方法获取文件内容，调用上传方法执行上传
   */
 
-  console.log('get ->', localhost + filepath)
+  let uploadUrl = ruleForm.serverType === 0 ? pmtServer : ruleForm.serverUrl
+  uploadUrl += '/project/' + ruleForm.currentProjectId + '/file/upload?file=' + filepath
 
-  // 获取文件
-  await axios.get(localhost + filepath, {
-    responseType: 'text', // 注意：这通常不是 axios 的标准选项，但某些库或环境可能支持
-  })
-    .then(async response => {
-      console.log('upload ->', localhost + filepath)
+  // 获取文件Dom
+  const data = await readUrlData(filepath)
 
-      const data = response.data
+  // 上传页面、基础文件
+  const formData = new FormData()
+  const filename = filepath.split('/')[filepath.split('/').length - 1]
+  formData.append('files[]', data, filename)
+  await doUpload(uploadUrl, formData)
 
-      let uploadUrl = ruleForm.serverType === 0 ? pmtServer : ruleForm.serverUrl
-      uploadUrl += '/project/' + ruleForm.currentProjectId + '/file/upload?file=' + filepath
-      // 执行上传
-      await axios.post(uploadUrl, data).then(async response => {
-        // 更新进度条
-        uploadCount++
-        syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+  if (isPage) {
+    // 页面：再获取文件Dom
+    const domData = await readUrlData(filepath, 'document')
+    console.log('dom data ->', domData)
 
-        console.log('response ->', response)
-      }).catch(error => {
-        console.error('上传文件失败 ->', error)
-      })
-    })
-    .catch(error => {
-      console.error('读取文件失败 ->', error)
-    })
+    // 获取Dom引用的全部图片
+    const imagesFormData = await collectImages(domData)
+    console.log('image data ->', imagesFormData)
+
+    // 上传全部图片的formdata
+    await doUpload(uploadUrl + '&is_images=true', imagesFormData)
+  }
+}
+
+async function collectImages(pageDom) {
+  /*
+  * 收集页面images
+  */
+  const formData = new FormData()
+  const imgNodes = pageDom.getElementsByTagName('img')
+  for (let node of imgNodes) {
+    const imgSrc = node.getAttribute('src')
+    console.log('collectImages ->', imgSrc)
+
+    const imgData = await readUrlData(imgSrc)
+    const imgName = imgSrc.split('/')[imgSrc.split('/').length - 1]
+    formData.append('files[]', imgData, imgName)
+  }
+
+  return formData
+}
+
+async function readUrlData(filepath, resType = 'blob') {
+  /*
+  * 获取文件数据
+  */
+  console.log('get ->', localhost + filepath, ', responseType =', resType)
+
+  try {
+    const response = await axios.get(localhost + filepath, { responseType: resType })
+    return response.data
+  } catch (e) {
+    console.error('获取文件失败 ->', e)
+  }
+}
+
+async function doUpload(uploadUrl, data) {
+  /*
+  * TODO 执行上传
+  */
+  console.log('doUpload ->', uploadUrl, data)
+
+  // await axios.post(uploadUrl, data).then(async response => {
+  //   // 更新进度条
+  //   uploadCount++
+  //   syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+  //
+  //   console.log('response ->', response)
+  // }).catch(error => {
+  //   console.error('上传文件失败 ->', error)
+  // })
 }
 
 function onSyncCanceled() {
