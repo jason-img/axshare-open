@@ -1,6 +1,6 @@
 <script setup lang="js">
 import { onMounted, ref, reactive } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 
 // 当前文档Axure 版本
@@ -42,6 +42,10 @@ const addingProjectName = ref('')
 const syncDialogVisible = ref(false)
 // 同步进度
 const syncPercentage = ref(0)
+// 文档当前分支
+let currentBranch = ''
+// 停止同步标识
+let stopSyncFlag = false
 // 总文件数
 let totalFileCount = 0
 // 当前已上传文件数
@@ -76,7 +80,13 @@ const formRules = {
 }
 
 onMounted(() => {
-  localhost = window.location.origin + '/'
+  if (window.location.origin === 'file://') {
+    const _arr = window.location.href.split('/')
+    localhost = _arr.slice(0, _arr.length - 1).join('/') + '/'
+  } else {
+    localhost = window.location.origin + '/'
+  }
+  console.log('localhost ->', localhost)
   injectIcon()
   getTokensStorage()
   getDcoVersion()
@@ -138,7 +148,7 @@ function injectIcon() {
   */
   let ul = document.getElementById('inspectControlFrameHeader')
   if (ul === null) {
-    console.error('inspectControlFrameHeader is null')
+    console.info('inspectControlFrameHeader is null')
     return
   }
 
@@ -281,17 +291,16 @@ async function onSubmitForm() {
   */
   console.log('onSubmitForm')
 
-  // 表单验证
+  // 表单验证 debug: 确认是否已经同步
   await ruleFormRef.value.validate(async (valid) => {
     if (valid) {
       // 更新状态
       formDialogVisible.value = false
       syncDialogVisible.value = true
       syncPercentage.value = 0
-
-      // TODO debug
-      await uploadFile('3D模型详情.html', true)
-      return
+      stopSyncFlag = false
+      // 以当前时间戳（毫秒）作为版本分支
+      currentBranch = new Date().getTime()
 
       // 基础文件路径
       const baseFiles = [
@@ -307,19 +316,29 @@ async function onSubmitForm() {
 
       // 先上传基础文件
       for (let file of baseFiles) {
+        if (stopSyncFlag) {
+          break
+        }
         await uploadFile(file)
       }
 
       // 再循环全部页面
       for (let node of pageNodes) {
-        // 页面包含 files/页面/data.js、styles.css，html 3部分
+        if (stopSyncFlag) {
+          break
+        }
+        // 页面包含 files/页面名称/data.js、styles.css，html 3部分
+        const nodeName = node.getAttribute('nodeurl').split('.')[0]
         const nodeFiles = [
-          ['files/' + node.innerText + '/data.js'],
-          ['files/' + node.innerText + '/styles.css'],
           [node.getAttribute('nodeurl'), true],  // 标识为页面，需要读取images
+          ['files/' + nodeName + '/data.js'],
+          ['files/' + nodeName + '/styles.css'],
         ]
         // 循环上传当前页面的3 个部分
         for (let node of nodeFiles) {
+          if (stopSyncFlag) {
+            break
+          }
           await uploadFile(node[0], node[1])
         }
       }
@@ -333,15 +352,14 @@ async function uploadFile(filepath, isPage = false) {
   */
 
   let uploadUrl = ruleForm.serverType === 0 ? pmtServer : ruleForm.serverUrl
-  uploadUrl += '/project/' + ruleForm.currentProjectId + '/file/upload?file=' + filepath
+  uploadUrl += '/project/file/upload'
 
   // 获取文件Dom
   const data = await readUrlData(filepath)
 
   // 上传页面、基础文件
   const formData = new FormData()
-  const filename = filepath.split('/')[filepath.split('/').length - 1]
-  formData.append('files[]', data, filename)
+  formData.append('files[]', data, filepath)
   await doUpload(uploadUrl, formData)
 
   if (isPage) {
@@ -354,7 +372,8 @@ async function uploadFile(filepath, isPage = false) {
     console.log('image data ->', imagesFormData)
 
     // 上传全部图片的formdata
-    await doUpload(uploadUrl + '&is_images=true', imagesFormData)
+    imagesFormData.append('is_images', true)
+    await doUpload(uploadUrl, imagesFormData)
   }
 }
 
@@ -364,13 +383,25 @@ async function collectImages(pageDom) {
   */
   const formData = new FormData()
   const imgNodes = pageDom.getElementsByTagName('img')
+  let uniqueImages = []
+  // 遍历，去重src
   for (let node of imgNodes) {
+    if (stopSyncFlag) {
+      break
+    }
     const imgSrc = node.getAttribute('src')
-    console.log('collectImages ->', imgSrc)
+    if (!uniqueImages.includes(imgSrc)) {
+      uniqueImages.push(imgSrc)
+    }
+  }
 
+  for (let imgSrc of uniqueImages) {
+    if (stopSyncFlag) {
+      break
+    }
     const imgData = await readUrlData(imgSrc)
-    const imgName = imgSrc.split('/')[imgSrc.split('/').length - 1]
-    formData.append('files[]', imgData, imgName)
+    console.log('imgData ->', imgSrc, imgData)
+    formData.append('files[]', imgData, imgSrc)
   }
 
   return formData
@@ -386,26 +417,73 @@ async function readUrlData(filepath, resType = 'blob') {
     const response = await axios.get(localhost + filepath, { responseType: resType })
     return response.data
   } catch (e) {
-    console.error('获取文件失败 ->', e)
+    await onSyncError(e)
   }
 }
 
-async function doUpload(uploadUrl, data) {
+async function doUpload(uploadUrl, formData) {
   /*
-  * TODO 执行上传
+  * 执行上传
   */
-  console.log('doUpload ->', uploadUrl, data)
+  console.log('doUpload ->', uploadUrl, formData)
 
-  // await axios.post(uploadUrl, data).then(async response => {
-  //   // 更新进度条
-  //   uploadCount++
-  //   syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
-  //
-  //   console.log('response ->', response)
-  // }).catch(error => {
-  //   console.error('上传文件失败 ->', error)
-  // })
+  // 项目ID
+  formData.append('project_id', ruleForm.currentProjectId)
+  // axure 版本
+  formData.append('axure_version', axureVersion)
+  // 文档分支
+  formData.append('branch', currentBranch)
+
+  try {
+    const response = await axios.post(uploadUrl, formData)
+    // 更新进度条
+    uploadCount++
+    syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+
+    console.log('response ->', response)
+  } catch (e) {
+    await onSyncError(e)
+  }
 }
+
+function doRollbackBranch(branch) {
+  /*
+  * 回滚文档版本
+  */
+  console.log('doRollbackBranch')
+
+  let url = ruleForm.serverType === 0 ? pmtServer : ruleForm.serverUrl
+  url += '/project/branch/rollback'
+
+  const formData = new FormData()
+  formData.append('project_id', ruleForm.currentProjectId)
+  formData.append('branch', branch)
+
+  axios.post(url, formData).then(response => {
+    console.info('doRollbackBranch success! ->', response)
+  }).catch(e => {
+    console.info('doRollbackBranch failed! ->', e)
+  })
+}
+
+async function onSyncError(e) {
+  stopSyncFlag = true
+
+  await ElMessageBox.confirm(`${e}，已停止同步`, '错误', {
+    confirmButtonText: '重试',
+    cancelButtonText: '取消',
+    type: 'error',
+    callback: (action) => {
+      doRollbackBranch()
+      if (action === 'confirm') {
+        onSubmitForm()
+      } else {
+        onSyncCanceled()
+      }
+    },
+  })
+}
+
 
 function onSyncCanceled() {
   /*
@@ -414,6 +492,7 @@ function onSyncCanceled() {
   syncPercentage.value = 0
   syncDialogVisible.value = false
   formDialogVisible.value = true
+  stopSyncFlag = true
 }
 
 function getRemoteProjects(query) {
@@ -425,7 +504,7 @@ function getRemoteProjects(query) {
     { id: 1, name: '项目1', version: 8 },
     { id: 2, name: '项目2', version: 9 },
     { id: 3, name: '项目3', version: 10 },
-    { id: 4, name: '新项目', version: 0 },
+    { id: 4, name: '新项目' },
   ]
   if (query) {
     console.log('fake send request...')
@@ -446,17 +525,9 @@ function getRemoteProjects(query) {
   }
 }
 
-function onAddingProject() {
-  /*
-  * TODO 点击“添加项目”按钮
-  */
-  console.log('onAddingProject')
-  isAddingProject.value = true
-}
-
 function onAddProjectConfirm() {
   /*
-  * TODO 确认添加项目
+  * TODO 确认添加项目，调接口创建、返回项目
   */
   console.log('onAddProjectConfirm')
 
@@ -480,10 +551,8 @@ function onAddProjectConfirm() {
 
 function clearAddingState() {
   /*
-  * TODO 取消添加项目
+  * 取消添加项目
   */
-  console.log('clearAddingState')
-
   addingProjectName.value = ''
   isAddingProject.value = false
 }
@@ -572,16 +641,17 @@ function onIconClicked() {
               :key="project.id"
               :label="project.name"
               :value="project.id"
-              :disabled="project.version !== 0 && project.version !== axureVersion"
+              :disabled="project.version && project.version !== axureVersion"
             >
               <span style="float: left">{{ project.name }}</span>
-              <span v-if="project.version !== 0 && project.version !== axureVersion"
+              <span v-if="project.version && project.version !== axureVersion"
                     style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
               RP {{ project.version }}
               </span>
             </el-option>
             <template #footer>
-              <el-button v-if="!isAddingProject" text bg size="small" @click="onAddingProject">新增项目</el-button>
+              <el-button v-if="!isAddingProject" text bg size="small" @click="isAddingProject = true">新增项目
+              </el-button>
               <template v-else>
                 <el-input
                   v-model="addingProjectName"
