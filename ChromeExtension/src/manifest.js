@@ -47,5 +47,10 @@ export default defineManifest({
     'debugger',
     'activeTab',
     'tabs'
+  ],
+  host_permissions: [
+    "*://*/start.html*",
+    "*://*.axshare.com/",
+    "file:///*/start.html"
   ]
 })
