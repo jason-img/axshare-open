@@ -26,7 +26,7 @@ const formLabelWidth = '140px'
 const ruleFormRef = ref()
 // 状态标识：项目下拉列表加载中
 const loadingProject = ref(false)
-// 项目下拉列表可选项
+// 项目下拉列表可选项 { id: 1, name: '项目1', version: 0 }
 const projectOptions = ref([])
 // 表单字段
 const ruleForm = reactive({
@@ -361,9 +361,10 @@ function getRemoteProjects(query) {
   */
   console.log('getRemoteProjects, query ->', query)
   const fakeList = [
-    { id: 1, name: '项目1' },
-    { id: 2, name: '项目2' },
-    { id: 3, name: '项目3' },
+    { id: 1, name: '项目1', version: 8 },
+    { id: 2, name: '项目2', version: 9 },
+    { id: 3, name: '项目3', version: 10 },
+    { id: 4, name: '新项目', version: 0 },
   ]
   if (query) {
     console.log('fake send request...')
@@ -510,7 +511,14 @@ function onIconClicked() {
               :key="project.id"
               :label="project.name"
               :value="project.id"
-            />
+              :disabled="project.version !== 0 && project.version !== axureVersion"
+            >
+              <span style="float: left">{{ project.name }}</span>
+              <span v-if="project.version !== 0 && project.version !== axureVersion"
+                    style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
+              RP {{ project.version }}
+              </span>
+            </el-option>
             <template #footer>
               <el-button v-if="!isAddingProject" text bg size="small" @click="onAddingProject">新增项目</el-button>
               <template v-else>
