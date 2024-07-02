@@ -91,10 +91,10 @@ onMounted(() => {
   console.log('localhost ->', localhost)
   injectIcon()
   getTokensStorage()
-  getDcoVersion()
+  getDocVersion()
 })
 
-function getDcoVersion() {
+function getDocVersion() {
   // 发送消息
   chrome.runtime.sendMessage({ type: 'getDocVersion' })
 
@@ -507,9 +507,8 @@ function onSyncCanceled() {
 
 function getRemoteProjects(query) {
   /*
-  * TODO 请求项目列表
+  * 请求项目列表
   */
-  console.log('getRemoteProjects, query ->', query)
 
   loadingProject.value = true
   axios.get(
@@ -518,17 +517,19 @@ function getRemoteProjects(query) {
     projectOptions.value = res.data
     loadingProject.value = false
   }).catch(e => {
+    console.log(e)
+    ElMessage({
+      message: '获取项目列表失败 ->' + e,
+      type: 'error',
+    })
     loadingProject.value = false
   })
 }
 
 function onAddProjectConfirm() {
   /*
-  * TODO 确认添加项目，调接口创建、返回项目
+  * 确认添加项目，调接口创建、返回项目
   */
-  console.log('onAddProjectConfirm')
-
-
   if (!addingProjectName.value) {
     ElMessage({
       message: '项目名称不能为空',
