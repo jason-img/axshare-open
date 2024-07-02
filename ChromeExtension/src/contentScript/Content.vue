@@ -8,9 +8,11 @@ let axureVersion = -1
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
-const pmtServer = 'http://localhost:8080'  // 'https://axshare.pmtoolkit.org'
+const pmtServer = 'http://localhost:8000'  // 'https://axshare.pmtoolkit.org'
 // 自建服务器 登录状态
 const customAuthed = ref(false)
+// 当前服务器地址
+let currentServer = pmtServer
 // 当前服务器 token
 const currentToken = ref('')
 // 已登录的服务器列表
@@ -173,6 +175,7 @@ function onServerTypeChanged() {
   * 服务器类型更改
   */
   if (ruleForm.serverType === 0) {
+    currentServer = pmtServer
     if (serverTokens.value['defaultServer']) {
       currentToken.value = serverTokens.value['defaultServer']
       pmtAuthed.value = true
@@ -181,6 +184,8 @@ function onServerTypeChanged() {
       pmtAuthed.value = false
     }
   } else {
+    currentServer = ruleForm.serverUrl
+
     const _key = url2key(ruleForm.serverUrl)
     if (ruleForm.serverUrl && serverTokens.value[_key]) {
       currentToken.value = serverTokens.value[_key]
@@ -198,6 +203,8 @@ function onServerUrlChanged() {
   */
   ruleFormRef.value.validate((valid, fields) => {
     if (valid || !fields.serverUrl) {
+      currentServer = ruleForm.serverUrl
+
       let _key = url2key(ruleForm.serverUrl)
       if (serverTokens.value[_key]) {
         customAuthed.value = true
@@ -351,16 +358,13 @@ async function uploadFile(filepath, isPage = false) {
   * 上传文件：调用方法获取文件内容，调用上传方法执行上传
   */
 
-  let uploadUrl = ruleForm.serverType === 0 ? pmtServer : ruleForm.serverUrl
-  uploadUrl += '/project/file/upload'
-
   // 获取文件Dom
   const data = await readUrlData(filepath)
 
   // 上传页面、基础文件
   const formData = new FormData()
-  formData.append('files[]', data, filepath)
-  await doUpload(uploadUrl, formData)
+  formData.append('files', data, filepath)
+  await doUpload(formData)
 
   if (isPage) {
     // 页面：再获取文件Dom
@@ -369,11 +373,13 @@ async function uploadFile(filepath, isPage = false) {
 
     // 获取Dom引用的全部图片
     const imagesFormData = await collectImages(domData)
-    console.log('image data ->', imagesFormData)
+    if (imagesFormData) {
+      console.log('image data ->', imagesFormData)
 
-    // 上传全部图片的formdata
-    imagesFormData.append('is_images', true)
-    await doUpload(uploadUrl, imagesFormData)
+      // 上传全部图片的formdata
+      imagesFormData.append('is_images', true)
+      await doUpload(imagesFormData)
+    }
   }
 }
 
@@ -395,13 +401,20 @@ async function collectImages(pageDom) {
     }
   }
 
+  if (uniqueImages.length === 0) {
+    // 没有引用文件，直接更新进度条
+    uploadCount++
+    syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+    return null
+  }
+
   for (let imgSrc of uniqueImages) {
     if (stopSyncFlag) {
       break
     }
     const imgData = await readUrlData(imgSrc)
     console.log('imgData ->', imgSrc, imgData)
-    formData.append('files[]', imgData, imgSrc)
+    formData.append('files', imgData, imgSrc)
   }
 
   return formData
@@ -421,11 +434,11 @@ async function readUrlData(filepath, resType = 'blob') {
   }
 }
 
-async function doUpload(uploadUrl, formData) {
+async function doUpload(formData) {
   /*
   * 执行上传
   */
-  console.log('doUpload ->', uploadUrl, formData)
+  console.log('doUpload ->', formData)
 
   // 项目ID
   formData.append('project_id', ruleForm.currentProjectId)
@@ -435,7 +448,7 @@ async function doUpload(uploadUrl, formData) {
   formData.append('branch', currentBranch)
 
   try {
-    const response = await axios.post(uploadUrl, formData)
+    const response = await axios.post(currentServer + '/file/upload', formData)
     // 更新进度条
     uploadCount++
     syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
@@ -446,20 +459,17 @@ async function doUpload(uploadUrl, formData) {
   }
 }
 
-function doRollbackBranch(branch) {
+function doRollbackBranch() {
   /*
   * 回滚文档版本
   */
   console.log('doRollbackBranch')
 
-  let url = ruleForm.serverType === 0 ? pmtServer : ruleForm.serverUrl
-  url += '/project/branch/rollback'
-
   const formData = new FormData()
   formData.append('project_id', ruleForm.currentProjectId)
-  formData.append('branch', branch)
+  formData.append('branch', currentBranch)
 
-  axios.post(url, formData).then(response => {
+  axios.post(currentServer = '/project/branch/rollback', formData).then(response => {
     console.info('doRollbackBranch success! ->', response)
   }).catch(e => {
     console.info('doRollbackBranch failed! ->', e)
@@ -500,12 +510,11 @@ function getRemoteProjects(query) {
   * TODO 请求项目列表
   */
   console.log('getRemoteProjects, query ->', query)
-  const fakeList = [
-    { id: 1, name: '项目1', version: 8 },
-    { id: 2, name: '项目2', version: 9 },
-    { id: 3, name: '项目3', version: 10 },
-    { id: 4, name: '新项目' },
-  ]
+
+  axios.get(
+    ''
+  )
+
   if (query) {
     console.log('fake send request...')
     loadingProject.value = true
