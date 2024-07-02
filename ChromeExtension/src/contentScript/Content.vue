@@ -8,7 +8,7 @@ let axureVersion = -1
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
-const pmtServer = 'http://localhost:8000'  // 'https://axshare.pmtoolkit.org'
+const pmtServer = 'http://127.0.0.1:8000'  // 'https://axshare.pmtoolkit.org'
 // 自建服务器 登录状态
 const customAuthed = ref(false)
 // 当前服务器地址
@@ -84,22 +84,22 @@ const formRules = {
 
 onBeforeMount(async () => {
   // 授权登录后回调原型地址，从url中获取授权的token
-  let reload_url = document.location.href
+  //let reload_url = document.location.href
   const matchToken = document.location.hash.match(/#pmt_token=([^#]{10,255})/)
   if (matchToken) {
     const hash_token = matchToken[1]
-    reload_url = reload_url.replace(matchToken[0], '')
+    //reload_url = reload_url.replace(matchToken[0], '')
 
     let hash_server = 'defaultServer'
     const matchServer = document.location.hash.match(/#pmt_server=([^#]{10,255})/)
-    if (matchServer) {
+    if (matchServer && matchServer[1] !== pmtServer) {
       hash_server = url2key(matchServer[1])
-      reload_url = reload_url.replace(matchServer[0], '')
+      //reload_url = reload_url.replace(matchServer[0], '')
     }
     serverTokens.value[hash_server] = hash_token
     await setTokenStorage(hash_server, hash_token)
 
-    document.location.replace(reload_url)
+    //document.location.href = reload_url  // TODO RP9自己会去掉，需测试RP10 RP8
   } else {
     console.log('no match')
   }
@@ -129,7 +129,6 @@ function getDocVersion() {
   window.addEventListener('message', (evt) => {
     if (evt.data.type && evt.data.type === 'setDocVersion') {
       axureVersion = evt.data.message
-      console.log('axureVersion ->', axureVersion)
     }
   }, false)
 }
@@ -258,42 +257,15 @@ function onServerUrlChanged() {
 
 async function goAuth() {
   /*
-  * 验证 获取token
+  * 服务端授权
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      let url = ''
-      let currentIsAuthed  // 引用
-      let _key = 'defaultServer'
-
-      if (ruleForm.serverType === 0) {
-        url = currentServer + '/oauth2.0/?redirect=' + window.location.href
-        currentIsAuthed = pmtAuthed
-      } else if (ruleForm.serverUrl) {
-        url = currentServer + '/oauth2.0/?redirect=' + window.location.href
-        _key = url2key(ruleForm.serverUrl)
-        currentIsAuthed = customAuthed
-      }
-
-      axios.get(url).then(res => {
-        console.log(res)
-      }).catch(e => {
-        console.log(e)
-      })
-
-      // TODO goAuth
-      setTimeout(() => {
-        currentToken.value = 'fakeToken->' + _key
-        serverTokens.value[_key] = currentToken.value
-        ElMessage.success('Fake Auth -> ' + url.split('#')[0])
-
-        // 更新状态
-        currentIsAuthed.value = true
-        if (authedServers.value.indexOf(ruleForm.serverUrl) === -1) {
-          authedServers.value.push(ruleForm.serverUrl)
-        }
-        setTokenStorage()
-      }, 200)
+      // 方法1：跳转服务端授权页面
+      window.location.href = currentServer + '/api/user/oauth?redirect_uri=' + encodeURIComponent(window.location.href)
+      // 方法2：发送消息给background 打开窗口
+      // const url = currentServer + '/api/user/oauth?redirect_uri=' + encodeURIComponent(window.location.href)
+      // chrome.runtime.sendMessage({ type: 'openOAuth', url: url})
     }
   })
 }
