@@ -1,3 +1,4 @@
+import time
 from fastapi import (
     APIRouter,
     File,
@@ -32,7 +33,7 @@ def project_list(q: str | None = None):
 
 @router.post("/create", response_model=dict, description='创建项目')
 def project_create(name: str = Form()):
-    return {"id": '666', 'name': name}
+    return {"id": int(time.time()), 'name': name}
 
 
 @router.post("/delete", response_model=dict, description='删除项目')

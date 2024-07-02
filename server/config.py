@@ -13,7 +13,7 @@ IS_DEBUG: bool = IS_DEV
 # API版本号
 API_VERSION: str = "v1"
 # 全局API前缀
-GLOBAL_PREFIX: str = ''  # f"/api/{API_VERSION}"
+GLOBAL_PREFIX: str = '/api'  # f"/api/{API_VERSION}"
 
 """
 环境设置

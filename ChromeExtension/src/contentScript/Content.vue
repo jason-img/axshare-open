@@ -231,13 +231,19 @@ async function goAuth() {
       let _key = 'defaultServer'
 
       if (ruleForm.serverType === 0) {
-        url = 'https://axshare.pmtoolkit.org/auth?redirect=' + window.location.href
+        url = currentServer + '/api/user/auth?redirect=' + window.location.href
         currentIsAuthed = pmtAuthed
       } else if (ruleForm.serverUrl) {
-        url = ruleForm.serverUrl + '/auth?redirect=' + window.location.href
+        url = currentServer + '/api/user/auth?redirect=' + window.location.href
         _key = url2key(ruleForm.serverUrl)
         currentIsAuthed = customAuthed
       }
+
+      axios.get(url).then(res => {
+        console.log(res)
+      }).catch(e => {
+        console.log(e)
+      })
 
       // TODO goAuth
       setTimeout(() => {
@@ -448,7 +454,7 @@ async function doUpload(formData) {
   formData.append('branch', currentBranch)
 
   try {
-    const response = await axios.post(currentServer + '/file/upload', formData)
+    const response = await axios.post(currentServer + '/api/file/upload', formData)
     // 更新进度条
     uploadCount++
     syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
@@ -469,7 +475,7 @@ function doRollbackBranch() {
   formData.append('project_id', ruleForm.currentProjectId)
   formData.append('branch', currentBranch)
 
-  axios.post(currentServer + '/project/branch/rollback', formData).then(response => {
+  axios.post(currentServer + '/api/project/branch/rollback', formData).then(response => {
     console.info('doRollbackBranch success! ->', response)
   }).catch(e => {
     console.info('doRollbackBranch failed! ->', e)
@@ -512,7 +518,7 @@ function getRemoteProjects(query) {
 
   loadingProject.value = true
   axios.get(
-    currentServer + '/project/list?query='+query
+    currentServer + '/api/project/list?query=' + query,
   ).then(res => {
     projectOptions.value = res.data
     loadingProject.value = false
@@ -541,7 +547,7 @@ function onAddProjectConfirm() {
   const formData = new FormData()
   formData.append('name', addingProjectName.value)
 
-  axios.post(currentServer + '/project/create', formData).then(res => {
+  axios.post(currentServer + '/api/project/create', formData).then(res => {
     projectOptions.value.push({
       id: res.data.id,
       name: res.data.name,
