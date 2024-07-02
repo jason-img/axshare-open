@@ -528,22 +528,32 @@ function onAddProjectConfirm() {
   */
   console.log('onAddProjectConfirm')
 
-  if (addingProjectName.value) {
-    setTimeout(() => {
-      const fakeNewProject = { id: 666, name: addingProjectName.value }
-      projectOptions.value.push({
-        id: fakeNewProject.id,
-        name: fakeNewProject.name,
-      })
-      ruleForm.currentProjectId = fakeNewProject.id
-      clearAddingState()
-    }, 500)
-  } else {
+
+  if (!addingProjectName.value) {
     ElMessage({
       message: '项目名称不能为空',
       type: 'error',
     })
+    return
   }
+
+  const formData = new FormData()
+  formData.append('name', addingProjectName.value)
+
+  axios.post(currentServer + '/project/create', formData).then(res => {
+    projectOptions.value.push({
+      id: res.data.id,
+      name: res.data.name,
+    })
+    ruleForm.currentProjectId = res.data.id
+    clearAddingState()
+  }).catch(e => {
+    console.log(e)
+    ElMessage({
+      message: '创建项目失败 ->' + e,
+      type: 'error',
+    })
+  })
 }
 
 function clearAddingState() {
