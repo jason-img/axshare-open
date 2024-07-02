@@ -17,7 +17,7 @@ from .schema import BranchRollbackReq
 router = APIRouter()
 
 
-@router.get("/list", response_model=dict, description='返回项目列表')
+@router.get("/list", response_model=list[dict], description='返回项目列表')
 def project_list(q: str | None = None):
     print('q ->', q)
     fake_list = [
