@@ -17,15 +17,11 @@ def add_routers(app: FastAPI):
         )
 
         # 挂载静态文件
-        app.mount(
-            f"/{STATIC_PATH}", StaticFiles(directory=STATIC_DIR), name=STATIC_PATH
-        )
-        app.mount(
-            f"/{UPLOAD_PATH}", StaticFiles(directory=UPLOAD_DIR), name=UPLOAD_PATH
-        )
+        app.mount(STATIC_PATH, StaticFiles(directory=STATIC_DIR), name=STATIC_PATH)
+        app.mount(UPLOAD_PATH, StaticFiles(directory=UPLOAD_DIR), name=UPLOAD_PATH)
     if IS_DEBUG:
         from Apps.test.api import router as test_router
-        app.include_router(test_router, prefix=f"{GLOBAL_PREFIX}/test", tags=["测试接口"])
+        app.include_router(test_router, prefix=f"/test", tags=["测试接口"])
 
     app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["用户"])
     app.include_router(project_router, prefix=f"{GLOBAL_PREFIX}/project", tags=["项目"])

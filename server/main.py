@@ -7,7 +7,7 @@ from event import add_event_handle
 
 
 def generate_application() -> FastAPI:
-    app = FastAPI(
+    _app = FastAPI(
         debug=config.IS_DEBUG,
         # openapi_url=config.OPENAPI_URL,
         # docs_url=config.DOCS_URL,
@@ -21,18 +21,18 @@ def generate_application() -> FastAPI:
     # logger = Logger.make_logger()
     # application.logger = logger
 
-    middleware_init(app)
+    middleware_init(_app)
 
     # 添加事件处理
-    add_event_handle(app)
+    add_event_handle(_app)
 
     # 添加路由
-    add_routers(app)
+    add_routers(_app)
 
-    return app
+    return _app
 
 
-application = generate_application()
+app = generate_application()
 
 # 注册tortoise
 # register_tortoise(
@@ -47,4 +47,4 @@ application = generate_application()
 if __name__ == '__main__':
     import uvicorn
 
-    uvicorn.run(application, host="127.0.0.1", port=8000)
+    uvicorn.run(app, host="127.0.0.1", port=8000)
