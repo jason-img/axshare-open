@@ -469,7 +469,7 @@ function doRollbackBranch() {
   formData.append('project_id', ruleForm.currentProjectId)
   formData.append('branch', currentBranch)
 
-  axios.post(currentServer = '/project/branch/rollback', formData).then(response => {
+  axios.post(currentServer + '/project/branch/rollback', formData).then(response => {
     console.info('doRollbackBranch success! ->', response)
   }).catch(e => {
     console.info('doRollbackBranch failed! ->', e)
@@ -511,27 +511,15 @@ function getRemoteProjects(query) {
   */
   console.log('getRemoteProjects, query ->', query)
 
+  loadingProject.value = true
   axios.get(
-    ''
-  )
-
-  if (query) {
-    console.log('fake send request...')
-    loadingProject.value = true
-    setTimeout(() => {
-      projectOptions.value = fakeList.filter((item) => {
-        return item.name.toLowerCase().includes(query.toLowerCase())
-      })
-      loadingProject.value = false
-    }, 200)
-  } else if (projectOptions.value.length === 0) {
-    // query 为空，且projectOptions 为空，表示首次请求全部
-    loadingProject.value = true
-    setTimeout(() => {
-      projectOptions.value = fakeList
-      loadingProject.value = false
-    }, 200)
-  }
+    currentServer + '/project/list?query='+query
+  ).then(res => {
+    projectOptions.value = res.data
+    loadingProject.value = false
+  }).catch(e => {
+    loadingProject.value = false
+  })
 }
 
 function onAddProjectConfirm() {
