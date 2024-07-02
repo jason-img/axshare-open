@@ -1,5 +1,5 @@
 <script setup lang="js">
-import { onMounted, ref, reactive } from 'vue'
+import { onMounted, ref, reactive, onBeforeMount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 
@@ -81,6 +81,33 @@ const formRules = {
   ],
 }
 
+
+onBeforeMount(async () => {
+  // 授权登录后回调原型地址，从url中获取授权的token
+  let reload_url = document.location.href
+  const matchToken = document.location.hash.match(/#pmt_token=([^#]{10,255})/)
+  if (matchToken) {
+    const hash_token = matchToken[1]
+    reload_url = reload_url.replace(matchToken[0], '')
+
+    let hash_server = 'defaultServer'
+    const matchServer = document.location.hash.match(/#pmt_server=([^#]{10,255})/)
+    if (matchServer) {
+      hash_server = url2key(matchServer[1])
+      reload_url = reload_url.replace(matchServer[0], '')
+    }
+    serverTokens.value[hash_server] = hash_token
+    await setTokenStorage(hash_server, hash_token)
+
+    document.location.replace(reload_url)
+  } else {
+    console.log('no match')
+  }
+
+  getTokensStorage()
+})
+
+
 onMounted(() => {
   if (window.location.origin === 'file://') {
     const _arr = window.location.href.split('/')
@@ -90,9 +117,9 @@ onMounted(() => {
   }
   console.log('localhost ->', localhost)
   injectIcon()
-  getTokensStorage()
   getDocVersion()
 })
+
 
 function getDocVersion() {
   // 发送消息
@@ -137,11 +164,20 @@ function getTokensStorage() {
   })
 }
 
-function setTokenStorage() {
+async function setTokenStorage(server = null, token = null) {
   /*
   * 将服务器token 保存到storage
   */
-  chrome.storage.sync.set({ tokens: serverTokens.value })
+  if (server && token) {
+    const result = await chrome.storage.sync.get(['tokens'])
+    let tokens = result['tokens'] ? result['tokens'] : {}
+    tokens[server] = token
+    serverTokens.value[server] = token
+    console.log(tokens)
+    await chrome.storage.sync.set({ tokens: tokens })
+  } else {
+    await chrome.storage.sync.set({ tokens: serverTokens.value })
+  }
 }
 
 function injectIcon() {
@@ -231,10 +267,10 @@ async function goAuth() {
       let _key = 'defaultServer'
 
       if (ruleForm.serverType === 0) {
-        url = currentServer + '/api/user/auth?redirect=' + window.location.href
+        url = currentServer + '/oauth2.0/?redirect=' + window.location.href
         currentIsAuthed = pmtAuthed
       } else if (ruleForm.serverUrl) {
-        url = currentServer + '/api/user/auth?redirect=' + window.location.href
+        url = currentServer + '/oauth2.0/?redirect=' + window.location.href
         _key = url2key(ruleForm.serverUrl)
         currentIsAuthed = customAuthed
       }
