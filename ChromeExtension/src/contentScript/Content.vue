@@ -262,11 +262,7 @@ async function goAuth() {
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      // 方法1：跳转服务端授权页面
       window.location.href = currentServer + '/api/user/oauth?redirect_uri=' + encodeURIComponent(window.location.href)
-      // 方法2：发送消息给background 打开窗口
-      // const url = currentServer + '/api/user/oauth?redirect_uri=' + encodeURIComponent(window.location.href)
-      // chrome.runtime.sendMessage({ type: 'openOAuth', url: url})
     }
   })
 }
