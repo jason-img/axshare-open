@@ -180,32 +180,6 @@ async function setTokenStorage(server = null, token = null) {
   }
 }
 
-function injectIcon() {
-  /*
-  * 向页面插入Icon 按钮，点击后显示同步窗口
-  */
-  let ul = document.getElementById('inspectControlFrameHeader')
-  if (ul === null) {
-    console.info('inspectControlFrameHeader is null')
-    return
-  }
-
-  let li = document.createElement('li')
-  li.id = 'pmtoolkit-icon-li'
-  li.style.cssText = 'font-size: 20px;'
-  li.innerHTML = `<a id="pmtoolkit-icon" title="同步原型 - pmtoolkit.org"><span>
-    <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
-        <path d="M108.544 108.544h808.96v808.96H108.544z" fill="#FFEA00"></path>
-        <path d="M516.096 438.272c0-81.92-59.392-108.544-137.216-108.544h-122.88v376.832h59.392V552.96h61.44l86.016 151.552h67.584l-92.16-159.744c47.104-14.336 77.824-49.152 77.824-106.496z m-143.36 67.584h-57.344v-129.024h57.344c55.296 0 83.968 16.384 83.968 61.44s-28.672 67.584-83.968 67.584zM942.08 0H81.92C36.864 0 0 36.864 0 81.92v860.16c0 45.056 36.864 81.92 81.92 81.92h860.16c45.056 0 81.92-36.864 81.92-81.92V81.92c0-45.056-36.864-81.92-81.92-81.92z m20.48 921.6c0 22.528-18.432 40.96-40.96 40.96H102.4c-22.528 0-40.96-18.432-40.96-40.96V102.4c0-22.528 18.432-40.96 40.96-40.96h819.2c22.528 0 40.96 18.432 40.96 40.96v819.2zM706.56 329.728h-114.688v376.832h59.392v-143.36h57.344c81.92 0 141.312-38.912 141.312-120.832 0-83.968-59.392-112.64-143.36-112.64z m-4.096 186.368h-51.2v-139.264h49.152c59.392 0 92.16 16.384 92.16 65.536-2.048 49.152-30.72 73.728-90.112 73.728z" fill=""></path>
-    </svg>
-</span></a>`
-
-  ul.appendChild(li)
-
-  let icon = document.getElementById('pmtoolkit-icon')
-  icon.addEventListener('click', onIconClicked)
-}
-
 function onServerTypeChanged() {
   /*
   * 服务器类型更改
@@ -256,6 +230,66 @@ function onServerUrlChanged() {
   })
 }
 
+function getRemoteProjects(query) {
+  /*
+  * 请求项目列表
+  */
+
+  loadingProject.value = true
+  axios.get(
+    currentServer + '/api/project/list?query=' + query,
+  ).then(res => {
+    projectOptions.value = res.data
+    loadingProject.value = false
+  }).catch(e => {
+    console.log(e)
+    ElMessage({
+      message: '获取项目列表失败 ->' + e,
+      type: 'error',
+    })
+    loadingProject.value = false
+  })
+}
+
+function onAddProjectConfirm() {
+  /*
+  * 确认添加项目，调接口创建、返回项目
+  */
+  if (!addingProjectName.value) {
+    ElMessage({
+      message: '项目名称不能为空',
+      type: 'error',
+    })
+    return
+  }
+
+  const formData = new FormData()
+  formData.append('name', addingProjectName.value)
+
+  axios.post(currentServer + '/api/project/create', formData).then(res => {
+    projectOptions.value.push({
+      id: res.data.id,
+      name: res.data.name,
+    })
+    ruleForm.currentProjectId = res.data.id
+    clearAddingState()
+  }).catch(e => {
+    console.log(e)
+    ElMessage({
+      message: '创建项目失败 ->' + e,
+      type: 'error',
+    })
+  })
+}
+
+function clearAddingState() {
+  /*
+  * 取消添加项目
+  */
+  addingProjectName.value = ''
+  isAddingProject.value = false
+}
+
 async function goAuth() {
   /*
   * 服务端授权
@@ -303,11 +337,11 @@ function key2url(key) {
   return decodeURIComponent(key.replace(/__/g, '%'))
 }
 
-async function onSubmitForm() {
+
+async function onStartSync() {
   /*
   * 提交表单
   */
-  console.log('onSubmitForm')
 
   // 表单验证 debug: 确认是否已经同步
   await ruleFormRef.value.validate(async (valid) => {
@@ -363,6 +397,7 @@ async function onSubmitForm() {
     }
   })
 }
+
 
 async function uploadFile(filepath, isPage = false) {
   /*
@@ -497,7 +532,7 @@ async function onSyncError(e) {
     callback: (action) => {
       doRollbackBranch()
       if (action === 'confirm') {
-        onSubmitForm()
+        onStartSync()
       } else {
         onSyncCanceled()
       }
@@ -516,71 +551,37 @@ function onSyncCanceled() {
   stopSyncFlag = true
 }
 
-function getRemoteProjects(query) {
-  /*
-  * 请求项目列表
-  */
-
-  loadingProject.value = true
-  axios.get(
-    currentServer + '/api/project/list?query=' + query,
-  ).then(res => {
-    projectOptions.value = res.data
-    loadingProject.value = false
-  }).catch(e => {
-    console.log(e)
-    ElMessage({
-      message: '获取项目列表失败 ->' + e,
-      type: 'error',
-    })
-    loadingProject.value = false
-  })
-}
-
-function onAddProjectConfirm() {
-  /*
-  * 确认添加项目，调接口创建、返回项目
-  */
-  if (!addingProjectName.value) {
-    ElMessage({
-      message: '项目名称不能为空',
-      type: 'error',
-    })
-    return
-  }
-
-  const formData = new FormData()
-  formData.append('name', addingProjectName.value)
-
-  axios.post(currentServer + '/api/project/create', formData).then(res => {
-    projectOptions.value.push({
-      id: res.data.id,
-      name: res.data.name,
-    })
-    ruleForm.currentProjectId = res.data.id
-    clearAddingState()
-  }).catch(e => {
-    console.log(e)
-    ElMessage({
-      message: '创建项目失败 ->' + e,
-      type: 'error',
-    })
-  })
-}
-
-function clearAddingState() {
-  /*
-  * 取消添加项目
-  */
-  addingProjectName.value = ''
-  isAddingProject.value = false
-}
-
 function onIconClicked() {
   /*
   * 点击Icon 图标，显示同步弹窗
   */
   formDialogVisible.value = true
+}
+
+function injectIcon() {
+  /*
+  * 向页面插入Icon 按钮，点击后显示同步窗口
+  */
+  let ul = document.getElementById('inspectControlFrameHeader')
+  if (ul === null) {
+    console.info('inspectControlFrameHeader is null')
+    return
+  }
+
+  let li = document.createElement('li')
+  li.id = 'pmtoolkit-icon-li'
+  li.style.cssText = 'font-size: 20px;'
+  li.innerHTML = `<a id="pmtoolkit-icon" title="同步原型 - pmtoolkit.org"><span>
+    <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
+        <path d="M108.544 108.544h808.96v808.96H108.544z" fill="#FFEA00"></path>
+        <path d="M516.096 438.272c0-81.92-59.392-108.544-137.216-108.544h-122.88v376.832h59.392V552.96h61.44l86.016 151.552h67.584l-92.16-159.744c47.104-14.336 77.824-49.152 77.824-106.496z m-143.36 67.584h-57.344v-129.024h57.344c55.296 0 83.968 16.384 83.968 61.44s-28.672 67.584-83.968 67.584zM942.08 0H81.92C36.864 0 0 36.864 0 81.92v860.16c0 45.056 36.864 81.92 81.92 81.92h860.16c45.056 0 81.92-36.864 81.92-81.92V81.92c0-45.056-36.864-81.92-81.92-81.92z m20.48 921.6c0 22.528-18.432 40.96-40.96 40.96H102.4c-22.528 0-40.96-18.432-40.96-40.96V102.4c0-22.528 18.432-40.96 40.96-40.96h819.2c22.528 0 40.96 18.432 40.96 40.96v819.2zM706.56 329.728h-114.688v376.832h59.392v-143.36h57.344c81.92 0 141.312-38.912 141.312-120.832 0-83.968-59.392-112.64-143.36-112.64z m-4.096 186.368h-51.2v-139.264h49.152c59.392 0 92.16 16.384 92.16 65.536-2.048 49.152-30.72 73.728-90.112 73.728z" fill=""></path>
+    </svg>
+</span></a>`
+
+  ul.appendChild(li)
+
+  let icon = document.getElementById('pmtoolkit-icon')
+  icon.addEventListener('click', onIconClicked)
 }
 </script>
 
@@ -691,7 +692,7 @@ function onIconClicked() {
                 v-if="(ruleForm.serverType === 0 && pmtAuthed) || (ruleForm.serverType !== 0 && customAuthed)">
         <div class="dialog-footer">
           <el-button @click="formDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="onSubmitForm">同步</el-button>
+          <el-button type="primary" @click="onStartSync">同步</el-button>
         </div>
       </template>
     </el-dialog>
