@@ -84,29 +84,32 @@ const formRules = {
 
 onBeforeMount(async () => {
   // 授权登录后回调原型地址，从url中获取授权的token
-  //let reload_url = document.location.href
-  const matchToken = document.location.hash.match(/#pmt_token=([^#]{10,255})/)
+  let reload_url = document.location.href
+  const matchToken = document.location.hash.match(/[#&]pmt_token=([^#&]{10,255})/)
   if (matchToken) {
     const hash_token = matchToken[1]
-    //reload_url = reload_url.replace(matchToken[0], '')
+    reload_url = reload_url.replace(matchToken[0], '')
 
     let hash_server = 'defaultServer'
-    const matchServer = document.location.hash.match(/#pmt_server=([^#]{10,255})/)
+    const matchServer = document.location.hash.match(/[#&]pmt_server=([^#&]{10,255})/)
     if (matchServer && matchServer[1] !== pmtServer) {
       hash_server = url2key(matchServer[1])
-      //reload_url = reload_url.replace(matchServer[0], '')
+      reload_url = reload_url.replace(matchServer[0], '')
     }
     serverTokens.value[hash_server] = hash_token
     await setTokenStorage(hash_server, hash_token)
 
-    //document.location.href = reload_url  // TODO RP9自己会去掉，需测试RP10 RP8
-  } else {
-    console.log('no match')
+    ElMessage({
+      message: '授权成功',
+      type: 'success',
+    })
+    // 从地址栏删除认证信息
+    reload_url = reload_url.replace('&id', '#id')
+    document.location.href = reload_url
   }
 
   getTokensStorage()
 })
-
 
 onMounted(() => {
   if (window.location.origin === 'file://') {
@@ -115,7 +118,6 @@ onMounted(() => {
   } else {
     localhost = window.location.origin + '/'
   }
-  console.log('localhost ->', localhost)
   injectIcon()
   getDocVersion()
 })
@@ -172,7 +174,6 @@ async function setTokenStorage(server = null, token = null) {
     let tokens = result['tokens'] ? result['tokens'] : {}
     tokens[server] = token
     serverTokens.value[server] = token
-    console.log(tokens)
     await chrome.storage.sync.set({ tokens: tokens })
   } else {
     await chrome.storage.sync.set({ tokens: serverTokens.value })
