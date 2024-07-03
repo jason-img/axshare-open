@@ -90,11 +90,14 @@ onBeforeMount(async () => {
     const hash_token = matchToken[1]
     reload_url = reload_url.replace(matchToken[0], '')
 
-    let hash_server = 'defaultServer'
     const matchServer = document.location.hash.match(/[#&]pmt_server=([^#&]{10,255})/)
     if (matchServer) {
-      hash_server = url2key(matchServer[1])
+
       reload_url = reload_url.replace(matchServer[0], '')
+    }
+    let hash_server = 'defaultServer'
+    if (matchServer[1] !== pmtServer) {
+      hash_server = url2key(matchServer[1])
     }
     serverTokens.value[hash_server] = hash_token
     await setTokenStorage(hash_server, hash_token)
