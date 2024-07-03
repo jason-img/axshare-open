@@ -92,7 +92,7 @@ onBeforeMount(async () => {
 
     let hash_server = 'defaultServer'
     const matchServer = document.location.hash.match(/[#&]pmt_server=([^#&]{10,255})/)
-    if (matchServer && matchServer[1] !== pmtServer) {
+    if (matchServer) {
       hash_server = url2key(matchServer[1])
       reload_url = reload_url.replace(matchServer[0], '')
     }

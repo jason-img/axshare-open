@@ -42,14 +42,13 @@ fake_logged = 0  # randint(0, 1)
 @router.get('/oauth', response_class=Union[HTMLResponse, RedirectResponse])
 def oauth(request: Request, redirect_uri: str):
     global fake_logged
-    print('/oauth redirect_uri ->', redirect_uri)
     if fake_logged:
         # unquote_plus()：还原js encodeURIComponent() 后的url
         redirect_uri = unquote_plus(redirect_uri)
         redirect_origin, redirect_hash = redirect_uri.split('#')[:2]
         # 不加pmt_server 则是默认服务器
         redirect_uri = redirect_origin + '#pmt_token=' + '1234567890'
-        redirect_uri += '&pmt_server=' + 'http://localhost:8000'
+        redirect_uri += '&pmt_server=' + request.base_url.scheme + '://' + request.base_url.netloc
         redirect_uri += '&' + redirect_hash
 
         # 重置fake_logged 状态
