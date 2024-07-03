@@ -1,46 +1,40 @@
 <script setup lang="js">
-import { ref, watch, onMounted, onUnmounted } from 'vue'
+// import { onMounted, ref, reactive, onBeforeMount, watch } from 'vue'
+import { ElMessage } from 'element-plus'
 
-const count = ref(0)
-
-const minus = () => {
-  if (count.value > 0) count.value--
-}
-const add = () => count.value++
-
-onMounted(() => {
-  chrome.storage.sync.get(['count'], (result) => {
-    count.value = result.count || 0
-  })
-})
-
-watch(count, (newCount) => {
-  chrome.storage.sync.set({ count: newCount })
-
-  chrome.runtime.sendMessage({ type: 'COUNT', count: count.value })
-})
+// pmt server
+const pmtServer = 'http://127.0.0.1:8000'  // 'https://axshare.pmtoolkit.org'
 
 function clearStorage() {
-  console.log('clear storage')
-  chrome.storage.sync.clear()
+  chrome.storage.sync.clear().then(() => {
+    ElMessage({
+      message: '清除成功',
+      type: 'success',
+    })
+  }).catch(e => {
+    console.log('清除失败 ->', e)
+    ElMessage({
+      message: '清除失败 -> ' + e,
+      type: 'error',
+    })
+  })
 }
 </script>
 
 <template>
   <main>
-    <h3>Popup Page</h3>
-
+    <h3>AxShare Open</h3>
     <div class="calc">
-      <button @click="minus" :disabled="count <= 0">-</button>
-      <label>{{ count }}</label>
-      <button @click="add">+</button>
+      <button >-</button>
+      <label>123</label>
+      <button>+</button>
     </div>
 
-    <button @click="clearStorage" >Clear Storage</button>
+    <button @click="clearStorage">Clear Storage</button>
   </main>
 </template>
 
-<style>
+<style scoped>
 :root {
   font-family:
     system-ui,
