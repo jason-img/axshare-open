@@ -4,7 +4,10 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 
 // 当前文档Axure 版本
-let axureVersion = -1
+let docInfo = {
+  axureVersion: -1,
+  docTitle: '',
+}
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
@@ -122,18 +125,18 @@ onMounted(() => {
     localhost = window.location.origin + '/'
   }
   injectIcon()
-  getDocVersion()
+  getDocInfo()
 })
 
 
-function getDocVersion() {
+function getDocInfo() {
   // 发送消息
-  chrome.runtime.sendMessage({ type: 'getDocVersion' })
+  chrome.runtime.sendMessage({ type: 'getDocInfo' })
 
   // 监听消息，获取当前文档Axure 版本
   window.addEventListener('message', (evt) => {
-    if (evt.data.type && evt.data.type === 'setDocVersion') {
-      axureVersion = evt.data.message
+    if (evt.data.type && evt.data.type === 'setDocInfo') {
+      docInfo = evt.data.message
     }
   }, false)
 }
@@ -492,7 +495,7 @@ async function doUpload(formData) {
   // 项目ID
   formData.append('project_id', ruleForm.currentProjectId)
   // axure 版本
-  formData.append('axure_version', axureVersion)
+  formData.append('axure_version', docInfo.axureVersion)
   // 文档分支
   formData.append('branch', currentBranch)
 
@@ -664,16 +667,17 @@ function injectIcon() {
               :key="project.id"
               :label="project.name"
               :value="project.id"
-              :disabled="project.version && project.version !== axureVersion"
+              :disabled="project.version && project.version !== docInfo.axureVersion"
             >
               <span style="float: left">{{ project.name }}</span>
-              <span v-if="project.version && project.version !== axureVersion"
+              <span v-if="project.version && project.version !== docInfo.axureVersion"
                     style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
               RP {{ project.version }}
               </span>
             </el-option>
             <template #footer>
-              <el-button v-if="!isAddingProject" text bg size="small" @click="isAddingProject = true">新增项目
+              <el-button v-if="!isAddingProject" text bg size="small"
+                         @click="isAddingProject = true;addingProjectName=docInfo.docTitle">新增项目
               </el-button>
               <template v-else>
                 <el-input

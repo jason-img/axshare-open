@@ -1,7 +1,7 @@
 console.log('background is running')
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message.type === 'getDocVersion') {
+  if (message.type === 'getDocInfo') {
     // 执行脚本，前提是要添加host_permissions
     chrome.tabs.query({
       currentWindow: true,
@@ -12,7 +12,13 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
           target: { tabId: tabs[0].id },
           func: () => {
             // 发送消息回 content script，这里可以访问页面的全局变量
-            window.postMessage({ type: 'setDocVersion', message: window.RP_VERSION }, '*')
+            window.postMessage(
+              {
+                type: 'setDocInfo', message: {
+                  axureVersion: window.RP_VERSION,
+                  docTitle: window.PREVIEW_INFO.fileName
+                },
+              }, '*')
           },
           world: 'MAIN',
         }).catch(e => console.error('执行脚本失败 ->', e))
