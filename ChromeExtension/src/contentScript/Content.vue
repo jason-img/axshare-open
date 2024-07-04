@@ -773,7 +773,7 @@ function injectIcon() {
         style="margin: 50px 10px 10px 10px;"
       />
       <template v-if="syncPercentage === 100">
-        <el-text class="success-tips" v-if="ruleForm.project.shared">同步成功，地址：
+        <el-text class="success-tips" v-if="ruleForm.project && ruleForm.project.shared">同步成功，地址：
           <a :href="remoteProjectLink">{{ remoteProjectLink }}</a>
           <a class="copy-icon" @click="copyText(remoteProjectLink)">
             <el-icon>
