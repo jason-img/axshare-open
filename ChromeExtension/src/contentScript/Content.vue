@@ -2,12 +2,17 @@
 import { onMounted, ref, reactive, onBeforeMount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
+import { CopyDocument } from '@element-plus/icons-vue'
+import clipboard from 'clipboard'
 
 // 当前文档Axure 版本
 let docInfo = {
   axureVersion: -1,
   docTitle: '',
 }
+// 本地start 文件所在路径
+let localhost = '/'
+
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
@@ -30,13 +35,13 @@ const formLabelWidth = '140px'
 const ruleFormRef = ref()
 // 状态标识：项目下拉列表加载中
 const loadingProject = ref(false)
-// 项目下拉列表可选项 { id: 1, name: '项目1', version: 0 }
+// 项目下拉列表可选项 { id: 'xyz1', name: '项目1', version: 9, shared: 1}
 const projectOptions = ref([])
 // 表单字段
 const ruleForm = reactive({
   serverType: ref(0),
   serverUrl: ref(''),
-  currentProjectId: ref(''),
+  project: ref({}),
 })
 // 状态标识：添加项目
 const isAddingProject = ref(false)
@@ -55,8 +60,6 @@ let stopSyncFlag = false
 let totalFileCount = 0
 // 当前已上传文件数
 let uploadCount = 0
-// 本地start 文件所在路径
-let localhost = '/'
 
 // 表单校验规则
 const formRules = {
@@ -75,7 +78,7 @@ const formRules = {
       trigger: ['blur', 'change'],
     },
   ],
-  currentProjectId: [
+  project: [
     {
       required: true,
       message: '请选择要同步的原型项目',
@@ -124,14 +127,6 @@ onMounted(() => {
   } else {
     localhost = window.location.origin + '/'
   }
-  injectIcon()
-  getDocInfo()
-})
-
-
-function getDocInfo() {
-  // 发送消息
-  chrome.runtime.sendMessage({ type: 'getDocInfo' })
 
   // 监听消息，获取当前文档Axure 版本
   window.addEventListener('message', (evt) => {
@@ -139,7 +134,13 @@ function getDocInfo() {
       docInfo = evt.data.message
     }
   }, false)
-}
+
+  // 发送消息
+  chrome.runtime.sendMessage({ type: 'getDocInfo' })
+
+  injectIcon()
+})
+
 
 function getTokensStorage() {
   /*
@@ -273,11 +274,8 @@ function onAddProjectConfirm() {
   formData.append('name', addingProjectName.value)
 
   axios.post(currentServer + '/api/project/create', formData).then(res => {
-    projectOptions.value.push({
-      id: res.data.id,
-      name: res.data.name,
-    })
-    ruleForm.currentProjectId = res.data.id
+    projectOptions.value.push(res.data)
+    ruleForm.project = res.data
     clearAddingState()
   }).catch(e => {
     console.log(e)
@@ -421,13 +419,10 @@ async function uploadFile(filepath, isPage = false) {
   if (isPage) {
     // 页面：再获取文件Dom
     const domData = await readUrlData(filepath, 'document')
-    console.log('dom data ->', domData)
 
     // 获取Dom引用的全部图片
     const imagesFormData = await collectImages(domData)
     if (imagesFormData) {
-      console.log('image data ->', imagesFormData)
-
       // 上传全部图片的formdata
       imagesFormData.append('is_images', true)
       await doUpload(imagesFormData)
@@ -455,8 +450,7 @@ async function collectImages(pageDom) {
 
   if (uniqueImages.length === 0) {
     // 没有引用文件，直接更新进度条
-    uploadCount++
-    syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+    updateProgress()
     return null
   }
 
@@ -465,7 +459,6 @@ async function collectImages(pageDom) {
       break
     }
     const imgData = await readUrlData(imgSrc)
-    console.log('imgData ->', imgSrc, imgData)
     formData.append('files', imgData, imgSrc)
   }
 
@@ -476,8 +469,6 @@ async function readUrlData(filepath, resType = 'blob') {
   /*
   * 获取文件数据
   */
-  console.log('get ->', localhost + filepath, ', responseType =', resType)
-
   try {
     const response = await axios.get(localhost + filepath, { responseType: resType })
     return response.data
@@ -490,22 +481,17 @@ async function doUpload(formData) {
   /*
   * 执行上传
   */
-  console.log('doUpload ->', formData)
-
   // 项目ID
-  formData.append('project_id', ruleForm.currentProjectId)
+  formData.append('project_id', ruleForm.project.id)
   // axure 版本
   formData.append('axure_version', docInfo.axureVersion)
   // 文档分支
   formData.append('branch', currentBranch)
 
   try {
-    const response = await axios.post(currentServer + '/api/file/upload', formData)
+    await axios.post(currentServer + '/api/file/upload', formData)
     // 更新进度条
-    uploadCount++
-    syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
-
-    console.log('response ->', response)
+    updateProgress()
   } catch (e) {
     await onSyncError(e)
   }
@@ -518,7 +504,7 @@ function doRollbackBranch() {
   console.log('doRollbackBranch')
 
   const formData = new FormData()
-  formData.append('project_id', ruleForm.currentProjectId)
+  formData.append('project_id', ruleForm.project.id)
   formData.append('branch', currentBranch)
 
   axios.post(currentServer + '/api/project/branch/rollback', formData).then(response => {
@@ -555,6 +541,35 @@ function onSyncCanceled() {
   syncDialogVisible.value = false
   formDialogVisible.value = true
   stopSyncFlag = true
+}
+
+
+function onSyncSuccess() {
+  /*
+  * 项目同步完成
+  */
+
+}
+
+function updateProgress() {
+  /*
+  * 更新进度条
+  */
+  uploadCount++
+  if (uploadCount < totalFileCount) {
+    syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+  } else {
+    onSyncSuccess()
+    syncPercentage.value = 100
+  }
+}
+
+function copyText(text) {
+  /*
+  * 复制文本或Element 到剪切板
+  */
+  clipboard.copy(text)
+  ElMessage.success('已复制到剪贴板！')
 }
 
 function onIconClicked() {
@@ -635,6 +650,7 @@ function injectIcon() {
             v-model="ruleForm.serverUrl"
             filterable
             allow-create
+            clearable
             default-first-option
             :reserve-keyword="true"
             :validate-event="false"
@@ -652,21 +668,23 @@ function injectIcon() {
         <el-form-item v-if="!currentToken" :label-width="formLabelWidth">
           <el-button type="primary" @click="goAuth">去授权</el-button>
         </el-form-item>
-        <el-form-item v-else label="项目" :label-width="formLabelWidth" prop="currentProjectId">
+        <el-form-item v-else label="项目" :label-width="formLabelWidth" prop="project">
           <el-select
-            v-model="ruleForm.currentProjectId"
+            v-model="ruleForm.project"
             placeholder="请选择或新增项目"
             filterable
             remote
+            clearable
             remote-show-suffix
             :remote-method="getRemoteProjects"
             :loading="loadingProject"
+            value-key="id"
           >
             <el-option
               v-for="project in projectOptions"
               :key="project.id"
               :label="project.name"
-              :value="project.id"
+              :value="project"
               :disabled="project.version && project.version !== docInfo.axureVersion"
             >
               <span style="float: left">{{ project.name }}</span>
@@ -705,7 +723,7 @@ function injectIcon() {
     </el-dialog>
     <el-dialog
       v-model="syncDialogVisible"
-      title="同步中..."
+      title="同步"
       width="600"
     >
       <el-progress
@@ -713,8 +731,21 @@ function injectIcon() {
         :stroke-width="26"
         :percentage="syncPercentage"
         striped
-        style="margin: 50px 10px;"
+        style="margin: 50px 10px 10px 10px;"
       />
+      <template v-if="syncPercentage === 100">
+        <el-text class="success-tips" v-if="ruleForm.project.shared">同步成功，地址：
+          <a :href="currentServer + '/' + ruleForm.project.id">{{ currentServer + '/' + ruleForm.project.id }}</a>
+          <a class="copy-icon" @click="copyText(currentServer + '/' + ruleForm.project.id)">
+            <el-icon>
+              <CopyDocument />
+            </el-icon>
+          </a>
+        </el-text>
+        <el-text class="success-tips" v-else>本项目未开启分享，仅本人与协作则可访问
+          <a :href="currentServer + '/' + ruleForm.project.id +'?action=share'">开启分享</a>
+        </el-text>
+      </template>
       <template #footer>
         <div class="dialog-footer">
           <el-button v-if="syncPercentage < 100" type="danger" @click="onSyncCanceled">取消</el-button>
@@ -733,5 +764,14 @@ function injectIcon() {
   left: 0;
   right: 0;
   margin: auto;
+}
+
+.success-tips {
+  margin-left: 125px;
+}
+
+.copy-icon {
+  margin-left: 3px;
+  color: darkgray;
 }
 </style>
