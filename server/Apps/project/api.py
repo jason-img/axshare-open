@@ -1,4 +1,5 @@
 import time
+from enum import Enum
 from fastapi import (
     APIRouter,
     File,
@@ -14,26 +15,51 @@ from fastapi import (
 # from tortoise.contrib.fastapi import HTTPNotFoundError
 
 from .schema import BranchRollbackReq
+from Utils.utils import random_str
 
 router = APIRouter()
 
 
-@router.get("/list", response_model=list[dict], description='返回项目列表')
-def project_list(q: str | None = None):
-    print('q ->', q)
-    fake_list = [
-        {'id': 1, 'name': '项目1', 'version': 8},
-        {'id': 2, 'name': '项目2', 'version': 9},
-        {'id': 3, 'name': '项目3', 'version': 10},
-        {'id': 4, 'name': '新项目'},
-    ]
+class ShareStatus(Enum):
+    NotShared = 0
+    PublicShared = 1
+    PrivateShared = 2
 
-    return fake_list
+
+fake_list = [
+    {'id': random_str(), 'name': '项目1', 'version': 8, 'shared': ShareStatus.NotShared},
+    {'id': random_str(), 'name': '项目2', 'version': 9, 'shared': ShareStatus.PublicShared},
+    {'id': random_str(), 'name': '项目3', 'version': 10, 'shared': ShareStatus.PrivateShared},
+    {'id': random_str(), 'name': '新项目', 'version': None, 'shared': None},
+]
+
+
+@router.get("/list", response_model=list[dict], description='返回项目列表')
+def project_list(query: str | None = None):
+    return [x for x in fake_list if query in x['name']] if query else fake_list
+
+
+@router.get("/detail?id={pid}", response_model=dict, description='返回项目详情')
+def project_detail(pid: str):
+    print('id->', pid)
+    for item in fake_list:
+        if item['id'] == pid:
+            return item
+
+
+@router.post("/update", response_model=dict, description='更新项目')
+def project_update(pid: str):
+    print('id->', pid)
+    for item in fake_list:
+        if item['id'] == pid:
+            return item
 
 
 @router.post("/create", response_model=dict, description='创建项目')
 def project_create(name: str = Form()):
-    return {"id": int(time.time()), 'name': name}
+    fake_project = {"id": random_str(), 'name': name, 'version': None, 'shared': 0}
+    fake_list.append(fake_project)
+    return fake_project
 
 
 @router.post("/delete", response_model=dict, description='删除项目')

@@ -7,6 +7,8 @@
 # @Description: .
 
 import os
+import random
+import string
 from loguru import logger
 
 BASE_PATH: str = os.path.dirname(".")
@@ -28,3 +30,16 @@ def create_path(path: str, base_dir: str = BASE_PATH) -> str:
             logger.error("Unhandled error! Create path: {}", full_path)
             raise e
     return full_path
+
+
+def random_str(size: int = 4) -> str:
+    """
+    生成指定位数随机字符串
+    """
+    # 定义所有可能的字符集合：小写字母、大写字母和数字
+    characters = string.ascii_letters + string.digits
+
+    # 生成随机字符串
+    random_string = ''.join(random.choice(characters) for _ in range(size))
+
+    return random_string
