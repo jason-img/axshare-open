@@ -60,6 +60,8 @@ let stopSyncFlag = false
 let totalFileCount = 0
 // 当前已上传文件数
 let uploadCount = 0
+// 项目链接
+const remoteProjectLink = ref('')
 
 // 表单校验规则
 const formRules = {
@@ -548,7 +550,44 @@ function onSyncSuccess() {
   /*
   * 项目同步完成
   */
+  // 更新项目远程地址
+  remoteProjectLink.value = currentServer + '/' + ruleForm.project.id
 
+  // 显示浏览器 Notification
+  const title = '原型同步成功'
+  const options = {
+    body: '【' + ruleForm.project.name + '】已同步成功，点击查看>', // 字符串，通知的主体内容
+  }
+
+  // 检查用户曾经是否同意接受通知
+  if (Notification.permission === 'granted') {
+    showNotification(title, options)
+  } else if (Notification.permission === 'default') {
+    // 用户还未选择，可以询问用户是否同意发送通知
+    Notification.requestPermission().then(permission => {
+      if (permission === 'granted') {
+        showNotification(title, options)
+      } else if (permission === 'default') {
+        console.warn('用户关闭授权 未刷新页面之前 可以再次请求授权')
+      } else {
+        // denied
+        console.log('用户拒绝授权 不能显示通知')
+      }
+    })
+  } else {
+    // denied 用户拒绝
+    console.log('用户曾经拒绝显示通知')
+  }
+}
+
+function showNotification(title, options) {
+  /*
+  * 显示浏览器 Notification
+  */
+  const notification = new Notification(title, options) // 显示通知
+  notification.onclick = () => {
+    window.open(remoteProjectLink.value, '_blank')
+  }
 }
 
 function updateProgress() {
@@ -735,15 +774,15 @@ function injectIcon() {
       />
       <template v-if="syncPercentage === 100">
         <el-text class="success-tips" v-if="ruleForm.project.shared">同步成功，地址：
-          <a :href="currentServer + '/' + ruleForm.project.id">{{ currentServer + '/' + ruleForm.project.id }}</a>
-          <a class="copy-icon" @click="copyText(currentServer + '/' + ruleForm.project.id)">
+          <a :href="remoteProjectLink">{{ remoteProjectLink }}</a>
+          <a class="copy-icon" @click="copyText(remoteProjectLink)">
             <el-icon>
               <CopyDocument />
             </el-icon>
           </a>
         </el-text>
         <el-text class="success-tips" v-else>本项目未开启分享，仅本人与协作则可访问
-          <a :href="currentServer + '/' + ruleForm.project.id +'?action=share'">开启分享</a>
+          <a :href="remoteProjectLink +'?action=share'">开启分享</a>
         </el-text>
       </template>
       <template #footer>
