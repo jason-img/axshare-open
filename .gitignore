@@ -2,6 +2,8 @@
 .vscode
 node_modules
 static
+upload
+logs
 __pycache__
 .pyc
 *.bak

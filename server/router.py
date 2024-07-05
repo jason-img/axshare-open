@@ -6,7 +6,7 @@ from Apps.project.api import router as project_router
 from Apps.file.api import router as file_router
 
 
-def add_routers(app: FastAPI):
+def add_router(app: FastAPI):
     if IS_DEV:
         from fastapi.staticfiles import StaticFiles
         from config import (
@@ -23,6 +23,6 @@ def add_routers(app: FastAPI):
         from Apps.test.api import router as test_router
         app.include_router(test_router, prefix=f"/test", tags=["测试接口"])
 
-    app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["用户"])
-    app.include_router(project_router, prefix=f"{GLOBAL_PREFIX}/project", tags=["项目"])
-    app.include_router(file_router, prefix=f"{GLOBAL_PREFIX}/file", tags=["文件"])
+    app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["Users"])
+    app.include_router(project_router, prefix=f"{GLOBAL_PREFIX}/project", tags=["Projects"])
+    app.include_router(file_router, prefix=f"{GLOBAL_PREFIX}/file", tags=["Project Files"])

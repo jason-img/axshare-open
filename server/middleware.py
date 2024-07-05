@@ -2,7 +2,7 @@ from fastapi import FastAPI
 from starlette.middleware.cors import CORSMiddleware
 
 
-def middleware_init(app: FastAPI):
+def add_middleware(app: FastAPI):
     # 添加CORS中间件
     app.add_middleware(
         CORSMiddleware,

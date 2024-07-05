@@ -10,10 +10,8 @@ from Utils.utils import create_path
 IS_DEV: bool = True
 # 调试模式标识
 IS_DEBUG: bool = IS_DEV
-# API版本号
-API_VERSION: str = "v1"
-# 全局API前缀
-GLOBAL_PREFIX: str = '/api'  # f"/api/{API_VERSION}"
+# 全局API地址前缀
+GLOBAL_PREFIX: str = '/api'
 
 """
 环境设置
@@ -40,13 +38,11 @@ UPLOAD_DIR: str = create_path('upload', BASE_PATH)
 """
 Token
 """
-# 获取token的连接
-AUTH_URL: str = "/login"
+# 获取token的连接 fake
+AUTH_URL: str = f'{GLOBAL_PREFIX}/user/login'
 # Token过期时间（小时）
-TOKEN_EXPIRE_HOURS = 168
-# Token类型标识
-TOKEN_TYPE: str = "Bearer"
-# Token 加密密钥
-SECRET_KEY: str = "ahsdkjhdf443hdhufjds89u839074ounfls556dsd5f5gd4fgdr"
+ACCESS_TOKEN_EXPIRE_HOURS = 24
+# Token 加密密钥 openssl rand -hex 32
+SECRET_KEY: str = "1dd9aa4d006b98c7439ebf720778201133ccc68410a434015cf5545b55de5760"
 # Token 加密方式
 ALGORITHM: str = "HS256"

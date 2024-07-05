@@ -1,4 +1,5 @@
 import time
+from typing import Annotated
 from enum import Enum
 from fastapi import (
     APIRouter,
@@ -6,6 +7,7 @@ from fastapi import (
     Form,
     UploadFile,
     HTTPException,
+    BackgroundTasks,
     status,
     Security,
     Depends,
@@ -15,7 +17,8 @@ from fastapi import (
 # from tortoise.contrib.fastapi import HTTPNotFoundError
 
 from .schema import BranchRollbackReq
-from Utils.utils import random_str
+from Utils.utils import random_str, create_path
+from config import UPLOAD_DIR
 
 router = APIRouter()
 
@@ -39,25 +42,30 @@ def project_list(query: str | None = None):
     return [x for x in fake_list if query in x['name']] if query else fake_list
 
 
-@router.get("/detail?id={pid}", response_model=dict, description='返回项目详情')
+@router.get("/detail", response_model=dict, description='返回项目详情')
 def project_detail(pid: str):
-    print('id->', pid)
+    print('pid->', pid)
     for item in fake_list:
         if item['id'] == pid:
             return item
+    else:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, '无此项目')
 
 
 @router.post("/update", response_model=dict, description='更新项目')
-def project_update(pid: str):
-    print('id->', pid)
+def project_update(pid: str, ua: Annotated[str | None, Header()] = None):
+    print('id ->', pid, 'ua ->', ua)
     for item in fake_list:
         if item['id'] == pid:
             return item
+    else:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, '无此项目')
 
 
-@router.post("/create", response_model=dict, description='创建项目')
+@router.post("/create", response_model=dict, status_code=status.HTTP_201_CREATED, description='创建项目')
 def project_create(name: str = Form()):
     fake_project = {"id": random_str(), 'name': name, 'version': None, 'shared': 0}
+    create_path(fake_project['id'], UPLOAD_DIR)
     fake_list.append(fake_project)
     return fake_project
 

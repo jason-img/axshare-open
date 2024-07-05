@@ -1,33 +1,32 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 
-import config
-from middleware import middleware_init
-from router import add_routers
+import config as cfg
+from middleware import add_middleware
+from Apps.user.service import get_current_active_user
+from router import add_router
 from event import add_event_handle
+from Utils.logger import Logger
 
 
 def generate_application() -> FastAPI:
     _app = FastAPI(
-        debug=config.IS_DEBUG,
+        debug=cfg.IS_DEBUG,
         # openapi_url=config.OPENAPI_URL,
         # docs_url=config.DOCS_URL,
         # redoc_url=config.REDOC_URL,
         # title=config.DOCS_TITLE,
-        version=config.API_VERSION,
+        # dependencies=[Depends(get_current_active_user)],
         # description=config.API_DESC,
     )
 
     # 注入logger
-    # logger = Logger.make_logger()
-    # application.logger = logger
-
-    middleware_init(_app)
-
+    # _app.logger = Logger.make_logger()
+    # 添加中间件
+    add_middleware(_app)
     # 添加事件处理
     add_event_handle(_app)
-
     # 添加路由
-    add_routers(_app)
+    add_router(_app)
 
     return _app
 
@@ -46,5 +45,4 @@ app = generate_application()
 
 if __name__ == '__main__':
     import uvicorn
-
     uvicorn.run(app, host="127.0.0.1", port=8000)
