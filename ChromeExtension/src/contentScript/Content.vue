@@ -302,7 +302,7 @@ async function goAuth() {
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      window.location.href = currentServer + '/api/user/oauth?redirect_uri=' + encodeURIComponent(window.location.href)
+      window.location.href = currentServer + '/api/user/oauth.html?redirect=' + encodeURIComponent(window.location.href)
     }
   })
 }
@@ -550,6 +550,8 @@ function onSyncSuccess() {
   /*
   * 项目同步完成
   */
+  console.log('项目同步完成')
+  
   // 更新项目远程地址
   remoteProjectLink.value = currentServer + '/' + ruleForm.project.id
 
