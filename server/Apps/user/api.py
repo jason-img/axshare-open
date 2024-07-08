@@ -69,7 +69,7 @@ def oauth(request: Request, redirect: str):
     else:
         # 接口自动unquote_plus 了，需要从新接口自动unquote_plus, 以免丢失url中的#
         redirect = quote_plus(redirect)
-        url = GLOBAL_PREFIX + '/user/login.html?redirect=' + GLOBAL_PREFIX + '/user/oauth?redirect=' + redirect
+        url = GLOBAL_PREFIX + '/user/login.html?redirect=' + GLOBAL_PREFIX + '/user/oauth.html?redirect=' + redirect
         return RedirectResponse(url)
 
 

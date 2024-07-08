@@ -1,24 +1,18 @@
-import time
-from typing import Annotated
 from enum import Enum
+from typing import Annotated
+
 from fastapi import (
     APIRouter,
-    File,
     Form,
-    UploadFile,
     HTTPException,
-    BackgroundTasks,
     status,
-    Security,
-    Depends,
-    BackgroundTasks,
     Header,
+    BackgroundTasks
 )
-# from tortoise.contrib.fastapi import HTTPNotFoundError
 
-from .schema import BranchRollbackReq
 from Utils.utils import random_str, create_path
 from config import UPLOAD_DIR
+from .service import link_axure_base_file
 
 router = APIRouter()
 
@@ -73,6 +67,18 @@ def project_create(name: str = Form()):
 @router.post("/delete", response_model=dict, description='删除项目')
 def project_delete(project_id: str = Form()):
     return {"project_id": project_id}
+
+
+@router.post('/branch/sync_success', response_model=dict, description='项目版本分支同步结束')
+def project_branch_sync_success(
+        *,
+        project_id: str,
+        branch: int,
+        axure_version: int,
+        background_tasks: BackgroundTasks
+):
+    background_tasks.add_task(link_axure_base_file, project_id, branch, axure_version)
+    return {'project_id': project_id, 'branch': branch}
 
 
 @router.post("/branch/rollback", response_model=dict, description='回退项目版本分支')

@@ -8,7 +8,7 @@ from fastapi import (
     BackgroundTasks
 )
 
-from .service import save_files, link_axure_base_file
+from .service import save_files
 
 router = APIRouter()
 
@@ -17,19 +17,10 @@ router = APIRouter()
 async def upload_file(
         *,
         project_id: str = Form(description='项目ID'),
-        axure_version: int = Form(description='Axure 版本'),
         branch: str = Form(description='文档版本分支'),
-        is_images: bool = Form(default=False, description='是否为多文件上传'),
         files: list[UploadFile] = File(description="项目文件"),
         background_tasks: BackgroundTasks
 ):
-    background_tasks.add_task(save_files, project_id, deepcopy(files))
-    background_tasks.add_task(link_axure_base_file, project_id, axure_version)
+    background_tasks.add_task(save_files, project_id, branch, deepcopy(files))
 
-    return {"form_data": {
-        "project_id": project_id,
-        "axure_version": axure_version,
-        "branch": branch,
-        "is_images": is_images,
-        "filenames": [file.filename for file in files]
-    }}
+    return {'msg': 'ok', 'branch': branch}

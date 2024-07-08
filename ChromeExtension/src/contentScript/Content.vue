@@ -477,6 +477,22 @@ async function doUpload(formData) {
   }
 }
 
+async function doSyncSucceed() {
+  /*
+  * 通知服务端上传完成
+  */
+
+  try {
+    await axios.post(currentServer + '/api/project/sync_success', {
+      'project_id': ruleForm.project.id,
+      'branch': currentBranch,
+      'axure_version': docInfo.axureVersion
+    })
+  } catch (e) {
+    await onSyncError(e)
+  }
+}
+
 function doRollbackBranch() {
   /*
   * 回滚文档版本
@@ -530,6 +546,8 @@ function onSyncSuccess() {
   */
   // 更新项目远程地址
   remoteProjectLink.value = currentServer + '/upload/' + ruleForm.project.id + '/start.html'
+
+  doSyncSucceed()
 
   // 显示浏览器 Notification
   const title = '原型同步成功'
