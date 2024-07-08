@@ -30,10 +30,10 @@ class ShareStatus(Enum):
 
 
 fake_list = [
-    {'id': random_str(), 'name': '项目1', 'version': 8, 'shared': ShareStatus.NotShared},
-    {'id': random_str(), 'name': '项目2', 'version': 9, 'shared': ShareStatus.PublicShared},
-    {'id': random_str(), 'name': '项目3', 'version': 10, 'shared': ShareStatus.PrivateShared},
-    {'id': random_str(), 'name': '新项目', 'version': None, 'shared': None},
+    {'id': 'abc1', 'name': '项目1', 'version': 8, 'shared': ShareStatus.NotShared},
+    {'id': 'abc2', 'name': '项目2', 'version': 9, 'shared': ShareStatus.PublicShared},
+    {'id': 'abc3', 'name': '项目3', 'version': 10, 'shared': ShareStatus.PrivateShared},
+    {'id': 'abc4', 'name': '新项目', 'version': None, 'shared': None},
 ]
 
 

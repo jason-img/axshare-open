@@ -1,5 +1,5 @@
 from copy import deepcopy
-from os import path
+
 from fastapi import (
     APIRouter,
     File,
@@ -7,9 +7,8 @@ from fastapi import (
     UploadFile,
     BackgroundTasks
 )
+
 from .service import save_files, link_axure_base_file
-from config import UPLOAD_DIR
-from Utils.utils import create_path
 
 router = APIRouter()
 
