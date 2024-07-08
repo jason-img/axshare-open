@@ -355,6 +355,7 @@ async function onStartSync() {
       // 更新状态
       formDialogVisible.value = false
       syncDialogVisible.value = true
+      uploadCount = 0
       syncPercentage.value = 0
       stopSyncFlag = false
       // 以当前时间戳（毫秒）作为版本分支
@@ -362,6 +363,7 @@ async function onStartSync() {
 
       // 基础文件路径
       const baseFiles = [
+        'start.html',
         'data/document.js',
         'data/styles.css',
       ]
@@ -550,10 +552,8 @@ function onSyncSuccess() {
   /*
   * 项目同步完成
   */
-  console.log('项目同步完成')
-  
   // 更新项目远程地址
-  remoteProjectLink.value = currentServer + '/' + ruleForm.project.id
+  remoteProjectLink.value = currentServer + '/upload/' + ruleForm.project.id + 'start.html'
 
   // 显示浏览器 Notification
   const title = '原型同步成功'
