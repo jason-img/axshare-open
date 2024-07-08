@@ -372,15 +372,10 @@ async function onStartSync() {
       const pageNodes = document.getElementsByClassName('sitemapPageLink')
 
       // 总文件数
-      totalFileCount = baseFiles.length + pageNodes.length * 4 // html、js、css、images-zip
+      totalFileCount = pageNodes.length * 2 + 1
 
       // 先上传基础文件
-      for (let file of baseFiles) {
-        if (stopSyncFlag) {
-          break
-        }
-        await uploadFile(file)
-      }
+      await uploadFiles(baseFiles)
 
       // 再循环全部页面
       for (let node of pageNodes) {
@@ -390,55 +385,49 @@ async function onStartSync() {
         // 页面包含 files/页面名称/data.js、styles.css，html 3部分
         const nodeName = node.getAttribute('nodeurl').split('.')[0]
         const nodeFiles = [
-          [node.getAttribute('nodeurl'), true],  // 标识为页面，需要读取images
+          [node.getAttribute('nodeurl')],  // 标识为页面，需要读取images
           ['files/' + nodeName + '/data.js'],
           ['files/' + nodeName + '/styles.css'],
         ]
-        // 循环上传当前页面的3 个部分
-        for (let node of nodeFiles) {
-          if (stopSyncFlag) {
-            break
-          }
-          await uploadFile(node[0], node[1])
+        // 上传页面3 部分
+        await uploadFiles(nodeFiles)
+
+        // 再获取文件Dom
+        const domData = await readUrlData(nodeFiles[0], 'document')
+
+        // 获取Dom引用的全部图片
+        const pageResource = await collectImages(domData)
+
+        if (pageResource.length === 0) {
+          // 没有引用文件，直接更新进度条
+          updateProgress()
+          break
         }
+        // 上传页面引用的全部图片
+        await uploadFiles(pageResource)
       }
     }
   })
 }
 
 
-async function uploadFile(filepath, isPage = false) {
+async function readUrlData(filepath, resType = 'blob') {
   /*
-  * 上传文件：调用方法获取文件内容，调用上传方法执行上传
+  * 获取文件数据
   */
-
-  // 获取文件Dom
-  const data = await readUrlData(filepath)
-
-  // 上传页面、基础文件
-  const formData = new FormData()
-  formData.append('files', data, filepath)
-  await doUpload(formData)
-
-  if (isPage) {
-    // 页面：再获取文件Dom
-    const domData = await readUrlData(filepath, 'document')
-
-    // 获取Dom引用的全部图片
-    const imagesFormData = await collectImages(domData)
-    if (imagesFormData) {
-      // 上传全部图片的formdata
-      imagesFormData.append('is_images', true)
-      await doUpload(imagesFormData)
-    }
+  try {
+    const response = await axios.get(localhost + filepath, { responseType: resType })
+    return response.data
+  } catch (e) {
+    await onSyncError(e)
   }
 }
+
 
 async function collectImages(pageDom) {
   /*
   * 收集页面images
   */
-  const formData = new FormData()
   const imgNodes = pageDom.getElementsByTagName('img')
   let uniqueImages = []
   // 遍历，去重src
@@ -452,34 +441,21 @@ async function collectImages(pageDom) {
     }
   }
 
-  if (uniqueImages.length === 0) {
-    // 没有引用文件，直接更新进度条
-    updateProgress()
-    return null
-  }
-
-  for (let imgSrc of uniqueImages) {
-    if (stopSyncFlag) {
-      break
-    }
-    const imgData = await readUrlData(imgSrc)
-    formData.append('files', imgData, imgSrc)
-  }
-
-  return formData
+  return uniqueImages
 }
 
-async function readUrlData(filepath, resType = 'blob') {
-  /*
-  * 获取文件数据
-  */
-  try {
-    const response = await axios.get(localhost + filepath, { responseType: resType })
-    return response.data
-  } catch (e) {
-    await onSyncError(e)
+
+async function uploadFiles(files) {
+  const formData = new FormData()
+  let count = 0
+  for (let file of files) {
+    let data = await readUrlData(file)
+    formData.append('files', data, file)
+    count += 1
   }
+  await doUpload(formData)
 }
+
 
 async function doUpload(formData) {
   /*
@@ -553,7 +529,7 @@ function onSyncSuccess() {
   * 项目同步完成
   */
   // 更新项目远程地址
-  remoteProjectLink.value = currentServer + '/upload/' + ruleForm.project.id + 'start.html'
+  remoteProjectLink.value = currentServer + '/upload/' + ruleForm.project.id + '/start.html'
 
   // 显示浏览器 Notification
   const title = '原型同步成功'
