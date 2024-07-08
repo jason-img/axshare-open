@@ -12,27 +12,28 @@ async def save_files(project_id: str, files: list[UploadFile]):
         with open(filepath, mode="wb+") as file_buffer:
             file_data = await file.read()
             file_buffer.write(file_data)
-            print('保存 ->', filepath)
 
 
 def link_axure_base_file(project_id: str, axure_version: int):
-    print(f'TODO: link_axure_base_file -> {project_id} RP{axure_version}')
     dirs = ['plugins', 'resources']
 
     for d in dirs:
         src = os.path.join(STATIC_DIR, f'AxureRP{axure_version}', d)
         dst = os.path.join(UPLOAD_DIR, project_id, d)
-        if SYS_TYPE == 'Windows':
-            # Windows不支持软链接，复制文件
-            if not os.path.exists(dst):
+        if not os.path.exists(dst):
+            if SYS_TYPE == 'Windows':
+                # Windows不支持软链接，复制文件
                 os.makedirs(dst)
                 copy_dir(src, dst)
-        else:
-            # 创建软链接
-            os.symlink(src, dst)
+            else:
+                # 创建软链接
+                os.symlink(src, dst)
 
 
 def copy_dir(src_path, target_path):
+    """
+    递归拷贝目录
+    """
     if os.path.isdir(src_path) and os.path.isdir(target_path):
         filelist_src = os.listdir(src_path)
         for file in filelist_src:
@@ -48,7 +49,3 @@ def copy_dir(src_path, target_path):
                     path1 = os.path.join(target_path, file)
                     with open(path1, 'wb') as write_stream:
                         write_stream.write(contents)
-        return True
-
-    else:
-        return False
