@@ -1,4 +1,3 @@
-from enum import Enum
 from typing import Annotated
 
 from fastapi import (
@@ -12,22 +11,18 @@ from fastapi import (
 
 from Utils.utils import random_str, create_path
 from config import UPLOAD_DIR
-from .service import link_axure_base_file
+from .model import ShareStatus
+from .service import link_axure_base_file, rebase_branch
 
 router = APIRouter()
 
-
-class ShareStatus(Enum):
-    NotShared = 0
-    PublicShared = 1
-    PrivateShared = 2
-
-
 fake_list = [
-    {'id': 'abc1', 'name': '项目1', 'version': 8, 'shared': ShareStatus.NotShared},
-    {'id': 'abc2', 'name': '项目2', 'version': 9, 'shared': ShareStatus.PublicShared},
-    {'id': 'abc3', 'name': '项目3', 'version': 10, 'shared': ShareStatus.PrivateShared},
-    {'id': 'abc4', 'name': '新项目', 'version': None, 'shared': None},
+    {'id': 'abc1', 'name': '项目1', 'axure_version': 8, 'current_branch': 1234567890, 'shared': ShareStatus.NotShared},
+    {'id': 'abc2', 'name': '项目2', 'axure_version': 9, 'current_branch': 1234567890,
+     'shared': ShareStatus.PublicShared},
+    {'id': 'abc3', 'name': '项目3', 'axure_version': 10, 'current_branch': 1234567890,
+     'shared': ShareStatus.PrivateShared},
+    {'id': 'abc4', 'name': '新项目', 'axure_version': None, 'current_branch': None, 'shared': None},
 ]
 
 
@@ -58,7 +53,7 @@ def project_update(pid: str, ua: Annotated[str | None, Header()] = None):
 
 @router.post("/create", response_model=dict, status_code=status.HTTP_201_CREATED, description='创建项目')
 def project_create(name: str = Form()):
-    fake_project = {"id": random_str(), 'name': name, 'version': None, 'shared': 0}
+    fake_project = {"id": random_str(), 'name': name, 'axure_version': None, 'current_branch': None, 'shared': 0}
     create_path(fake_project['id'], UPLOAD_DIR)
     fake_list.append(fake_project)
     return fake_project
@@ -77,7 +72,8 @@ def project_branch_sync_success(
         axure_version: int,
         background_tasks: BackgroundTasks
 ):
-    background_tasks.add_task(link_axure_base_file, project_id, branch, axure_version)
+    background_tasks.add_task(link_axure_base_file, project_id, axure_version)
+    background_tasks.add_task(rebase_branch, project_id, branch)
     return {'project_id': project_id, 'branch': branch}
 
 

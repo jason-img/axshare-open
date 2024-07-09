@@ -1,13 +1,13 @@
 from tortoise import Tortoise
 
 
-async def init():
+async def init_db():
     await Tortoise.init(
         db_url='sqlite://db.sqlite3',
         modules={'models': [
-            'App.user.model',
-            'App.project.model',
-            'App.file.model',
+            'Apps.user.model',
+            'Apps.project.model',
+            'Apps.file.model',
         ]}
     )
 

@@ -3,12 +3,15 @@ from tortoise import fields
 
 
 class User(Model):
-    uid = fields.IntField(primary_key=True)
-    username = fields.CharField(max_length=255)
-    fullname = fields.CharField(max_length=255)
-    password = fields.CharField(max_length=255)
-    disabled = fields.BooleanField(default=False)
-    created_at = fields.DatetimeField(auto_now_add=True)
+    uid: int = fields.IntField(primary_key=True)
+    username: str = fields.CharField(unique=True, max_length=25, description='用户名')
+    fullname: str = fields.CharField(max_length=25, description='全名')
+    hashcode: str = fields.CharField(max_length=255, description='hash密码')
+    disabled: bool = fields.BooleanField(default=False, description='是否禁用')
 
     class Meta:
+        table = "users"
         ordering = ["uid"]
+
+    def __str__(self):
+        return self.username

@@ -1,11 +1,13 @@
 from fastapi import FastAPI, Depends
-
+from tortoise import run_async
 import config as cfg
 from middleware import add_middleware
-from Apps.user.service import get_current_active_user
 from router import add_router
 from event import add_event_handle
-from Utils.logger import Logger
+from orm import init_db
+
+# from Apps.user.service import get_current_active_user
+# from Utils.logger import Logger
 
 
 def generate_application() -> FastAPI:
@@ -27,6 +29,8 @@ def generate_application() -> FastAPI:
     add_event_handle(_app)
     # 添加路由
     add_router(_app)
+    # 初始化数据
+    run_async(init_db())
 
     return _app
 
@@ -45,4 +49,5 @@ app = generate_application()
 
 if __name__ == '__main__':
     import uvicorn
+
     uvicorn.run(app, host="127.0.0.1", port=8000)

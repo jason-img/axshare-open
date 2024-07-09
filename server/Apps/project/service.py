@@ -3,7 +3,23 @@ import os
 from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE
 
 
-def link_axure_base_file(project_id: str, branch: int, axure_version: int):
+def rebase_branch(project_id: str, branch: int) -> None:
+    """
+    将主分支变基到指定分支
+    :param project_id: 项目ID
+    :param branch: 分支号
+    :return:
+    """
+    pass
+
+
+def link_axure_base_file(project_id: str, axure_version: int) -> None:
+    """
+    将对应版本的Axure plugins、resources 目录链接到项目
+    :param project_id: 项目ID
+    :param axure_version: Axure 版本
+    :return:
+    """
     dirs = ['plugins', 'resources']
 
     for d in dirs:
@@ -18,16 +34,17 @@ def link_axure_base_file(project_id: str, branch: int, axure_version: int):
                 # 创建软链接
                 os.symlink(src, dst)
 
-    # TODO 移动branch目录下的全部文件、目录到项目根目录
 
-
-def copy_dir(src_path, target_path):
+def copy_dir(src_path, target_path) -> None:
     """
     递归拷贝目录
+    :param src_path: 源目录
+    :param target_path: 目标目录
+    :return:
     """
     if os.path.isdir(src_path) and os.path.isdir(target_path):
-        filelist_src = os.listdir(src_path)
-        for file in filelist_src:
+        file_list_src = os.listdir(src_path)
+        for file in file_list_src:
             path = os.path.join(os.path.abspath(src_path), file)
             if os.path.isdir(path):
                 path1 = os.path.join(os.path.abspath(target_path), file)
