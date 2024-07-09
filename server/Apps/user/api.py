@@ -14,7 +14,7 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.templating import Jinja2Templates
 
 from config import GLOBAL_PREFIX
-from .model import User, Token
+from .schema import User, Token
 from .service import (
     fake_users_db,
     authenticate_user,

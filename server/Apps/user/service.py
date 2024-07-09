@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 
-from .model import User, UserInDB, TokenData
+from .schema import User, UserInDB, TokenData
 import config as cfg
 
 fake_users_db = {

@@ -10,6 +10,8 @@ coverage
 # production
 build
 package
+*.crx
+*.pem
 
 # misc
 .DS_Store
