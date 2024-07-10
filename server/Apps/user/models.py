@@ -2,7 +2,7 @@ from tortoise.models import Model
 from tortoise import fields
 
 
-class User(Model):
+class UserModel(Model):
     uid: int = fields.IntField(primary_key=True)
     username: str = fields.CharField(unique=True, max_length=25, description='用户名')
     fullname: str = fields.CharField(max_length=25, description='全名')

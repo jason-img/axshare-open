@@ -8,11 +8,12 @@ from fastapi import (
     Header,
     BackgroundTasks
 )
+from tortoise.contrib.fastapi import HTTPNotFoundError
 
 from Utils.utils import random_str, create_path
 from config import UPLOAD_DIR
-from .model import ShareStatus
-from .service import link_axure_base_file, rebase_branch
+from .models import ShareStatus
+from .services import link_axure_base_file, rebase_branch
 
 router = APIRouter()
 

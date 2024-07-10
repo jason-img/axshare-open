@@ -1,9 +1,9 @@
 from fastapi import FastAPI
 
-from config import IS_DEV, IS_DEBUG, GLOBAL_PREFIX
-from Apps.user.api import router as user_router
-from Apps.project.api import router as project_router
-from Apps.file.api import router as file_router
+from Apps.file.apis import router as file_router
+from Apps.project.apis import router as project_router
+from Apps.user.apis import router as user_router
+from config import IS_DEV, GLOBAL_PREFIX
 
 
 def add_router(app: FastAPI):

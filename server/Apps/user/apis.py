@@ -14,12 +14,12 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.templating import Jinja2Templates
 
 from config import GLOBAL_PREFIX
-from .schema import User, Token
-from .service import (
+from .models import UserModel
+from .schemas import UserSchema, TokenSchema
+from .services import (
     fake_users_db,
     authenticate_user,
-    create_access_token,
-    get_current_active_user
+    create_access_token
 )
 from config import ACCESS_TOKEN_EXPIRE_HOURS
 
@@ -28,18 +28,25 @@ router = APIRouter()
 templates = Jinja2Templates(directory="templates")
 
 
-@router.post('/login', response_model=Token, dependencies=[], description='用户登录')
+@router.post('/login', response_model=TokenSchema, dependencies=[], description='用户登录')
 async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
     user = authenticate_user(fake_users_db, form_data.username, form_data.password)
     access_token_expires = timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
     access_token = create_access_token(
         data={"sub": user.username}, expires_delta=access_token_expires
     )
-    return Token(access_token=access_token, token_type="bearer")
+
+    # 用户名查重
+    if await UserModel.exists(username=user.username):
+        raise HTTPException(
+            status.HTTP_400_BAD_REQUEST, detail=f"该用户名已存在: {user.username}"
+        )
+
+    return TokenSchema(access_token=access_token, token_type="bearer")
 
 
-@router.get("/current_user", response_model=User)
-async def get_current_user(current_user: User):
+@router.get("/current_user", response_model=UserSchema)
+async def get_current_user(current_user: UserSchema):
     return current_user
 
 

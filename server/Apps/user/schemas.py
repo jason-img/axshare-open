@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 
 
-class User(BaseModel):
+class UserSchema(BaseModel):
     uid: int
     username: str
     fullname: str | None
@@ -9,14 +9,14 @@ class User(BaseModel):
     disabled: bool
 
 
-class UserInDB(User):
+class UserSchemaInDB(UserSchema):
     hashed_password: str
 
 
-class Token(BaseModel):
+class TokenSchema(BaseModel):
     access_token: str
     token_type: str
 
 
-class TokenData(BaseModel):
+class TokenDataSchema(BaseModel):
     username: str | None = None

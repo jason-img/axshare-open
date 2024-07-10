@@ -7,7 +7,7 @@ from fastapi.security import OAuth2PasswordBearer
 from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 
-from .schema import User, UserInDB, TokenData
+from .schemas import UserSchema, UserSchemaInDB, TokenDataSchema
 import config as cfg
 
 fake_users_db = {
@@ -46,16 +46,16 @@ def get_password_hash(password: str) -> str:
     return pwd_context.hash(password)
 
 
-def get_user(db, username: str) -> UserInDB:
+def get_user(db, username: str) -> UserSchemaInDB:
     """
     根据用户名查询用户
     """
     if username in db:
         user_dict = db[username]
-        return UserInDB(**user_dict)
+        return UserSchemaInDB(**user_dict)
 
 
-def authenticate_user(fake_db, username: str, password: str) -> UserInDB | None:
+def authenticate_user(fake_db, username: str, password: str) -> UserSchemaInDB | None:
     """
     用户名、密码鉴权
     """
@@ -96,7 +96,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
         username: str = payload.get("sub")
         if username is None:
             raise credentials_exception
-        token_data = TokenData(username=username)
+        token_data = TokenDataSchema(username=username)
     except InvalidTokenError:
         raise credentials_exception
     user = get_user(fake_users_db, username=token_data.username)
@@ -106,7 +106,7 @@ async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]):
 
 
 async def get_current_active_user(
-        current_user: Annotated[User, Depends(get_current_user)],
+        current_user: Annotated[UserSchema, Depends(get_current_user)],
 ):
     if current_user.disabled:
         raise HTTPException(status_code=400, detail="Inactive user")
