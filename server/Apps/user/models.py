@@ -4,14 +4,14 @@ from tortoise import fields
 
 class UserModel(Model):
     uid: int = fields.IntField(primary_key=True)
-    username: str = fields.CharField(unique=True, max_length=25, description='用户名')
-    fullname: str = fields.CharField(max_length=25, description='全名')
-    hashcode: str = fields.CharField(max_length=255, description='hash密码')
+    username: str = fields.CharField(unique=True, index=True, max_length=25, description='用户名')
+    fullname: str = fields.CharField(max_length=25, null=True, description='全名')
+    hashed_password: str = fields.CharField(max_length=255, description='密码hash 值')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')
 
     class Meta:
         table = "users"
-        ordering = ["uid"]
+        ordering = ["-uid"]
 
     def __str__(self):
         return self.username

@@ -4,14 +4,16 @@ from fastapi import (
     APIRouter,
     Form,
     HTTPException,
+    Depends,
     status,
     Header,
     BackgroundTasks
 )
-from tortoise.contrib.fastapi import HTTPNotFoundError
 
 from Utils.utils import random_str, create_path
 from config import UPLOAD_DIR
+from Apps.user.models import UserModel
+from Apps.user.services import get_current_active_user
 from .models import ShareStatus
 from .services import link_axure_base_file, rebase_branch
 
@@ -28,12 +30,18 @@ fake_list = [
 
 
 @router.get("/list", response_model=list[dict], description='返回项目列表')
-def project_list(query: str | None = None):
+async def project_list(query: str | None = None, current_user: UserModel = Depends(get_current_active_user)):
+    if not current_user:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="无法验证凭据",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     return [x for x in fake_list if query in x['name']] if query else fake_list
 
 
 @router.get("/detail", response_model=dict, description='返回项目详情')
-def project_detail(pid: str):
+async def project_detail(pid: str, current_user: UserModel = Depends(get_current_active_user)):
     print('pid->', pid)
     for item in fake_list:
         if item['id'] == pid:
@@ -43,7 +51,8 @@ def project_detail(pid: str):
 
 
 @router.post("/update", response_model=dict, description='更新项目')
-def project_update(pid: str, ua: Annotated[str | None, Header()] = None):
+async def project_update(pid: str, ua: Annotated[str | None, Header()] = None,
+                         current_user: UserModel = Depends(get_current_active_user)):
     print('id ->', pid, 'ua ->', ua)
     for item in fake_list:
         if item['id'] == pid:
@@ -53,7 +62,7 @@ def project_update(pid: str, ua: Annotated[str | None, Header()] = None):
 
 
 @router.post("/create", response_model=dict, status_code=status.HTTP_201_CREATED, description='创建项目')
-def project_create(name: str = Form()):
+async def project_create(name: str = Form(), current_user: UserModel = Depends(get_current_active_user)):
     fake_project = {"id": random_str(), 'name': name, 'axure_version': None, 'current_branch': None, 'shared': 0}
     create_path(fake_project['id'], UPLOAD_DIR)
     fake_list.append(fake_project)
@@ -61,16 +70,17 @@ def project_create(name: str = Form()):
 
 
 @router.post("/delete", response_model=dict, description='删除项目')
-def project_delete(project_id: str = Form()):
+async def project_delete(project_id: str = Form(), current_user: UserModel = Depends(get_current_active_user)):
     return {"project_id": project_id}
 
 
 @router.post('/branch/sync_success', response_model=dict, description='项目版本分支同步结束')
-def project_branch_sync_success(
+async def project_branch_sync_success(
         *,
         project_id: str,
         branch: int,
         axure_version: int,
+        current_user: UserModel = Depends(get_current_active_user),
         background_tasks: BackgroundTasks
 ):
     background_tasks.add_task(link_axure_base_file, project_id, axure_version)
@@ -79,5 +89,8 @@ def project_branch_sync_success(
 
 
 @router.post("/branch/rollback", response_model=dict, description='回退项目版本分支')
-def project_branch_rollback(project_id: str = Form(...), branch: int = Form(...)):
+async def project_branch_rollback(
+        project_id: str,
+        branch: int,
+        current_user: UserModel = Depends(get_current_active_user)):
     return {"project_id": project_id, "branch": branch}

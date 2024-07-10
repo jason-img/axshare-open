@@ -5,7 +5,7 @@ from middleware import add_middleware
 from router import add_router
 from event import add_event_handle
 
-# from Apps.user.service import get_current_active_user
+# from Apps.user.services import get_current_active_user
 # from Utils.logger import Logger
 
 

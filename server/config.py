@@ -59,19 +59,18 @@ ALGORITHM: str = "HS256"
 """
 数据库配置
 """
+# 数据库类型
+DB_TYPE: str = 'mysql'
 # 数据库用户名
-DB_USERNAME: str = 'jason'
+DB_USERNAME: str = 'root'
 # 数据库密码
-DB_PASSWORD: str = 'JasonBlue~~'
+DB_PASSWORD: str = 'JasonBlue666'
 # 数据库名称
 DB_NAME: str = 'axshare_open'
 # 数据库端口
 DB_PORT = 3306
 # 数据库服务器地址
 DB_HOST: str = '127.0.0.1'
-# 数据库类型
-DB_TYPE: str = 'mysql'
-
 
 """
 Tortoise-ORM
@@ -88,22 +87,22 @@ TORTOISE_ORM: dict = {
     # 数据库链接信息
     # asyncpg / aiomysql / aiosqlite or other if there is appropriate asyncio driver for this db.
     "connections": {
-        # "local_mysql": {
-        #     "engine": f"tortoise.backends.{DB_TYPE}",
-        #     "credentials": {
-        #         "host": DB_HOST,
-        #         "port": DB_PORT,
-        #         "user": DB_USERNAME,
-        #         "password": DB_PASSWORD,
-        #         "database": DB_NAME,
-        #     },
-        # }
+        "local_mysql": {
+            "engine": f"tortoise.backends.mysql",
+            "credentials": {
+                "host": DB_HOST,
+                "port": DB_PORT,
+                "user": DB_USERNAME,
+                "password": DB_PASSWORD,
+                "database": DB_NAME,
+            },
+        }
         # Using a DB_URL string
-        "sqlite": 'sqlite://db.sqlite3',
+        # "sqlite": 'sqlite://db.sqlite3',
         # "pg": "postgres://postgres:JasonBlue~~@localhost:5432/axshare_open",
     },
     "apps": {
         # models列表
-        "models": {"models": MODELS, "default_connection": "sqlite"}
+        "models": {"models": MODELS, "default_connection": "local_mysql"}
     },
 }

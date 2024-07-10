@@ -1,15 +1,18 @@
 from pydantic import BaseModel
 
 
-class UserSchema(BaseModel):
+class UserBaseSchema(BaseModel):
     uid: int
     username: str
     fullname: str | None
+    disabled: bool | None
+
+
+class UserSchema(UserBaseSchema):
     password: str | None
-    disabled: bool
 
 
-class UserSchemaInDB(UserSchema):
+class UserSchemaInDB(UserBaseSchema):
     hashed_password: str
 
 

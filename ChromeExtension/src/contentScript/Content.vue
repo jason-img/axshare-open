@@ -486,7 +486,7 @@ async function doSyncSucceed() {
     await axios.post(currentServer + '/api/project/sync_success', {
       'project_id': ruleForm.project.id,
       'branch': currentBranch,
-      'axure_version': docInfo.axureVersion
+      'axure_version': docInfo.axureVersion,
     })
   } catch (e) {
     await onSyncError(e)
@@ -497,13 +497,10 @@ function doRollbackBranch() {
   /*
   * 回滚文档版本
   */
-  console.log('doRollbackBranch')
-
-  const formData = new FormData()
-  formData.append('project_id', ruleForm.project.id)
-  formData.append('branch', currentBranch)
-
-  axios.post(currentServer + '/api/project/branch/rollback', formData).then(response => {
+  axios.post(currentServer + '/api/project/branch/rollback', {
+    'project_id': ruleForm.project.id,
+    'branch': currentBranch,
+  }).then(response => {
     console.info('doRollbackBranch success! ->', response)
   }).catch(e => {
     console.info('doRollbackBranch failed! ->', e)
