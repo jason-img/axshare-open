@@ -27,14 +27,14 @@
     "axios": "^1.7.2",
     "clipboard": "^2.0.11",
     "element-plus": "^2.7.6",
-    "vue": "^3.2.37"
+    "vue": "^3.4.29"
   },
   "devDependencies": {
     "@crxjs/vite-plugin": "^2.0.0-beta.19",
-    "@vitejs/plugin-vue": "^4.4.0",
+    "@vitejs/plugin-vue": "^5.0.5",
     "gulp": "^4.0.2",
     "gulp-zip": "^6.0.0",
     "prettier": "^3.0.3",
-    "vite": "^4.4.11"
+    "vite": "^5.3.1"
   }
 }
