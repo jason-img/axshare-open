@@ -62,9 +62,9 @@ ALGORITHM: str = "HS256"
 # 数据库类型
 DB_TYPE: str = 'mysql'
 # 数据库用户名
-DB_USERNAME: str = 'root'
+DB_USERNAME: str = 'jason'
 # 数据库密码
-DB_PASSWORD: str = 'JasonBlue666'
+DB_PASSWORD: str = 'JasonBlue~~'
 # 数据库名称
 DB_NAME: str = 'axshare_open'
 # 数据库端口

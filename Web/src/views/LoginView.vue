@@ -3,55 +3,48 @@ import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import axios from 'axios'
 import {useCookies} from "vue3-cookies"
-import {onBeforeMount, ref} from "vue"
+import {onMounted, ref} from "vue"
+import {jwtDecode} from 'jwt-decode'
 
-let redirect_uri = undefined
-let origin_redirect_uri = undefined
-let accessToken = undefined
-const username = ref('')
-const password = ref('')
-
-const router = useRouter()
+const baseUrl = 'http://127.0.0.1:8000'
+let redirect_uri
+let origin_redirect_uri
+let accessToken
+const username = ref('jason')
+const password = ref('1')
 const route = useRoute()
+const router = useRouter()
+const {cookies} = useCookies()
 
-onBeforeMount(async () => {
-  // 获取动态路由参数
-  console.log(route)
-  redirect_uri = route.query.redirect
+onMounted(async () => {
+  redirect_uri = route.query.redirect ? route.query.redirect : '/'
   origin_redirect_uri = route.query.origin_redirect
-  console.log('redirect_uri ->', redirect_uri)
-  console.log('origin_redirect_uri ->', origin_redirect_uri)
-
-  accessToken = getCookies('accessToken')
+  accessToken = cookies.get('accessToken')
   if (accessToken) {
-    redirectTo()
+    doRedirect()
   }
 })
 
-function getCookies(name) {
-  const {cookies} = useCookies()
-  return cookies.get(name)
-}
-
-function setCookies(name, value, expireTimes) {
-  const {cookies} = useCookies()
-  cookies.set(name, value, expireTimes)
-}
-
-function redirectTo() {
-  router.push({path: redirect_uri, query:{redirect: origin_redirect_uri}})
+function doRedirect() {
+  if (origin_redirect_uri) {
+    router.push({path: redirect_uri, query: {redirect: origin_redirect_uri}})
+  } else {
+    router.push({path: redirect_uri})
+  }
 }
 
 function onFormSubmit() {
   const formData = new FormData()
   formData.append('username', username.value)
   formData.append('password', password.value)
-  axios.post('http://127.0.0.1:8000/api/user/login', formData).then(res => {
-    console.log(res.data)
-    setCookies('accessToken', res.data.access_token, 1)
-    if (redirect_uri) {
-      redirectTo()
-    }
+  axios.post(`${baseUrl}/api/user/login`, formData).then(res => {
+    const expTimestamp = jwtDecode(res.data['access_token']).exp
+    cookies.set('accessToken', res.data['access_token'], new Date(expTimestamp * 1000))
+    ElMessage({
+      message: '登录成功',
+      type: 'success',
+    })
+    doRedirect()
   }).catch(e => {
     console.log(e)
     ElMessage({
@@ -62,7 +55,8 @@ function onFormSubmit() {
 }
 
 function onFormClean() {
-  console.log('onFormClean')
+  username.value = ''
+  password.value = ''
 }
 
 </script>
@@ -83,6 +77,7 @@ function onFormClean() {
         <el-input
             v-model="password"
             class="password"
+            type="password"
             placeholder="请输入密码"
             size="small"
             style="margin-bottom: 5px;"

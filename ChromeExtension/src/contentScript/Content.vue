@@ -16,17 +16,17 @@ let localhost = '/'
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
-const pmtServer = 'http://127.0.0.1:8000'  // 'https://axshare.pmtoolkit.org'
+const defaultServer = 'http://127.0.0.1:8000'  // 'https://axshare.pmtoolkit.org'
 // 自建服务器 登录状态
 const customAuthed = ref(false)
 // 当前服务器地址
-let currentServer = pmtServer
+let currentServer = defaultServer
 // 当前服务器 token
 const currentToken = ref('')
 // 已登录的服务器列表
 const authedServers = ref([])
 // 服务器 token 字典
-const serverTokens = ref({ 'defaultServer': '' })
+const serverTokens = ref({})
 // 状态标识：表单弹窗显示
 const formDialogVisible = ref(false)
 // 表单标签宽度
@@ -39,7 +39,7 @@ const loadingProject = ref(false)
 const projectOptions = ref([])
 // 表单字段
 const ruleForm = reactive({
-  serverType: ref(0),
+  serverType: ref(0),  // 0=PTM, 1=Custom
   serverUrl: ref(''),
   project: ref({}),
 })
@@ -62,6 +62,13 @@ let totalFileCount = 0
 let uploadCount = 0
 // 项目链接
 const remoteProjectLink = ref('')
+
+// 请求拦截器中携带token进行请求
+axios.interceptors.request.use(config => {
+  config.headers.Authorization = currentToken.value ? `Bearer ${currentToken.value}` : null
+  return config
+})
+
 
 // 表单校验规则
 const formRules = {
@@ -92,31 +99,27 @@ const formRules = {
 
 onBeforeMount(async () => {
   // 授权登录后回调原型地址，从url中获取授权的token
-  let reload_url = document.location.href
-  const matchToken = document.location.hash.match(/[#&]pmt_token=([^#&]{10,255})/)
+  const matchToken = document.location.href.match(/[?&]pmt_token=([^#&]{10,255})/)
   if (matchToken) {
-    const hash_token = matchToken[1]
-    reload_url = reload_url.replace(matchToken[0], '')
+    const accessToken = matchToken[1]
 
-    const matchServer = document.location.hash.match(/[#&]pmt_server=([^#&]{10,255})/)
-    if (matchServer) {
+    const matchServer = document.location.href.match(/[?&]pmt_server=([^#&]{10,255})/)
+    if (matchServer && matchServer[1] !== defaultServer) {
+      currentServer = matchServer[1]
+    } else {
+      currentServer = defaultServer
+    }
 
-      reload_url = reload_url.replace(matchServer[0], '')
-    }
-    let hash_server = 'defaultServer'
-    if (matchServer[1] !== pmtServer) {
-      hash_server = url2key(matchServer[1])
-    }
-    serverTokens.value[hash_server] = hash_token
-    await setTokenStorage(hash_server, hash_token)
+    serverTokens.value[currentServer] = accessToken
+    await setTokenStorage(currentServer, accessToken)
 
     ElMessage({
       message: '授权成功',
       type: 'success',
     })
-    // 从地址栏删除认证信息
-    reload_url = reload_url.replace('&id', '#id')
-    document.location.href = reload_url
+
+    // 从地址栏删除认证信息（不保留地址栏历史记录）
+    document.location.href = document.location.origin + document.location.pathname
   }
 
   getTokensStorage()
@@ -149,23 +152,22 @@ function getTokensStorage() {
   * 从storage 获取全部服务器token
   */
   chrome.storage.sync.get(['tokens'], (result) => {
-    // console.log('storage tokens ->', result.tokens)
     if (result.tokens) {
       // 初始化 serverTokens
       serverTokens.value = result.tokens
-      if (serverTokens.value['defaultServer']) {
-        currentToken.value = serverTokens.value['defaultServer']
+      if (serverTokens.value[defaultServer]) {
+        currentToken.value = serverTokens.value[defaultServer]
         pmtAuthed.value = true
       } else {
-        serverTokens.value['defaultServer'] = ''
+        serverTokens.value[defaultServer] = ''
       }
 
       // 初始化 authedServers
       if (serverTokens.value) {
         let arr = []
         for (let k in serverTokens.value) {
-          if (k !== 'defaultServer' && serverTokens.value[k]) {
-            arr.push(key2url(k))
+          if (k !== defaultServer && serverTokens.value[k]) {
+            arr.push(k)
           }
         }
         authedServers.value = arr
@@ -194,9 +196,9 @@ function onServerTypeChanged() {
   * 服务器类型更改
   */
   if (ruleForm.serverType === 0) {
-    currentServer = pmtServer
-    if (serverTokens.value['defaultServer']) {
-      currentToken.value = serverTokens.value['defaultServer']
+    currentServer = defaultServer
+    if (serverTokens.value[defaultServer]) {
+      currentToken.value = serverTokens.value[defaultServer]
       pmtAuthed.value = true
     } else {
       currentToken.value = ''
@@ -205,7 +207,7 @@ function onServerTypeChanged() {
   } else {
     currentServer = ruleForm.serverUrl
 
-    const _key = url2key(ruleForm.serverUrl)
+    const _key = ruleForm.serverUrl
     if (ruleForm.serverUrl && serverTokens.value[_key]) {
       currentToken.value = serverTokens.value[_key]
       customAuthed.value = true
@@ -224,7 +226,7 @@ function onServerUrlChanged() {
     if (valid || !fields.serverUrl) {
       currentServer = ruleForm.serverUrl
 
-      let _key = url2key(ruleForm.serverUrl)
+      let _key = ruleForm.serverUrl
       if (serverTokens.value[_key]) {
         customAuthed.value = true
         currentToken.value = serverTokens.value[_key]
@@ -245,9 +247,7 @@ function getRemoteProjects(query) {
   */
 
   loadingProject.value = true
-  axios.get(
-    currentServer + '/api/project/list?query=' + query,
-  ).then(res => {
+  axios.get(`${currentServer}/api/project/list?query=${query}`).then(res => {
     projectOptions.value = res.data
     loadingProject.value = false
   }).catch(e => {
@@ -275,7 +275,7 @@ function onAddProjectConfirm() {
   const formData = new FormData()
   formData.append('name', addingProjectName.value)
 
-  axios.post(currentServer + '/api/project/create', formData).then(res => {
+  axios.post(`${currentServer}/api/project/create`, formData).then(res => {
     projectOptions.value.push(res.data)
     ruleForm.project = res.data
     clearAddingState()
@@ -302,8 +302,8 @@ async function goAuth() {
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      // window.location.href = currentServer + '/oauth.html?redirect=' + encodeURIComponent(window.location.href)
-      window.location.href = 'http://localhost:5173/oauth.html?redirect=' + encodeURIComponent(window.location.href)
+      // window.location.href = currentServer + '/oauth?redirect=' + encodeURIComponent(window.location.href)
+      window.location.href = `http://localhost:5173/oauth?redirect=${window.location.origin}${window.location.pathname}`
     }
   })
 }
@@ -313,11 +313,11 @@ function cancelAuth() {
   * 清除当前服务器登录状态
   */
   if (ruleForm.serverType === 0) {
-    serverTokens.value['defaultServer'] = ''
+    serverTokens.value[defaultServer] = ''
     currentToken.value = ''
     pmtAuthed.value = false
   } else if (ruleForm.serverUrl) {
-    serverTokens.value[url2key(ruleForm.serverUrl)] = ''
+    serverTokens.value[ruleForm.serverUrl] = ''
     currentToken.value = ''
     customAuthed.value = false
     // 从已授权的服务器列表中删除
@@ -326,24 +326,6 @@ function cancelAuth() {
 
   setTokenStorage()
 }
-
-function url2key(url) {
-  /*
-  * 将URL 转换成合法的json key
-  * 使用encodeURIComponent来编码URL，这样大部分特殊字符都会被替换为%xx的形式
-  * 然后把% 替换为_
-  */
-
-  return encodeURIComponent(url).replace(/%/g, '__')
-}
-
-function key2url(key) {
-  /*
-  * 将url2key生成的 key 还原为url
-  */
-  return decodeURIComponent(key.replace(/__/g, '%'))
-}
-
 
 async function onStartSync() {
   /*
@@ -387,8 +369,8 @@ async function onStartSync() {
         const nodeName = node.getAttribute('nodeurl').split('.')[0]
         const nodeFiles = [
           [node.getAttribute('nodeurl')],  // 标识为页面，需要读取images
-          ['files/' + nodeName + '/data.js'],
-          ['files/' + nodeName + '/styles.css'],
+          [`files/${nodeName}/data.js`],
+          [`files/${nodeName}/styles.css`],
         ]
         // 上传页面3 部分
         await uploadFiles(nodeFiles)
@@ -484,7 +466,7 @@ async function doSyncSucceed() {
   */
 
   try {
-    await axios.post(currentServer + '/api/project/sync_success', {
+    await axios.post(`${currentServer}/api/project/sync_success`, {
       'project_id': ruleForm.project.id,
       'branch': currentBranch,
       'axure_version': docInfo.axureVersion,
@@ -498,7 +480,7 @@ function doRollbackBranch() {
   /*
   * 回滚文档版本
   */
-  axios.post(currentServer + '/api/project/branch/rollback', {
+  axios.post(`${currentServer}/api/project/branch/rollback`, {
     'project_id': ruleForm.project.id,
     'branch': currentBranch,
   }).then(response => {
@@ -543,14 +525,14 @@ function onSyncSuccess() {
   * 项目同步完成
   */
   // 更新项目远程地址
-  remoteProjectLink.value = currentServer + '/upload/' + ruleForm.project.id + '/start.html'
+  remoteProjectLink.value = `${currentServer}/upload/${ruleForm.project.id}/start.html`
 
   doSyncSucceed()
 
   // 显示浏览器 Notification
   const title = '原型同步成功'
   const options = {
-    body: '【' + ruleForm.project.name + '】已同步成功，点击查看>', // 字符串，通知的主体内容
+    body: `【${ruleForm.project.name}】已同步成功，点击查看>`, // 字符串，通知的主体内容
   }
 
   // 检查用户曾经是否同意接受通知
@@ -776,7 +758,7 @@ function injectIcon() {
           </a>
         </el-text>
         <el-text class="success-tips" v-else>本项目未开启分享，仅本人与协作则可访问
-          <a :href="remoteProjectLink +'?action=share'">开启分享</a>
+          <a :href="`${remoteProjectLink}?action=share`">开启分享</a>
         </el-text>
       </template>
       <template #footer>

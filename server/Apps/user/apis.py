@@ -38,7 +38,7 @@ async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()])
         data={"sub": user.username}, expires_delta=access_token_expires
     )
 
-    return TokenSchema(access_token=access_token, token_type="bearer")
+    return TokenSchema(access_token=access_token, token_type="Bearer")
 
 
 @router.post('/token/refresh', response_model=TokenSchema, description='刷新token')
@@ -47,7 +47,7 @@ def token_refresh(current_user: UserModel = Depends(get_current_active_user)):
     access_token = create_access_token(
         data={"sub": current_user.username}, expires_delta=access_token_expires
     )
-    return TokenSchema(access_token=access_token, token_type="bearer")
+    return TokenSchema(access_token=access_token, token_type="Bearer")
 
 
 @router.get("/current", response_model=UserBaseSchema, description='返回当前用户信息')

@@ -1,37 +1,26 @@
 <script setup lang="js">
 import {useRoute, useRouter} from 'vue-router'
-import {ElMessage} from 'element-plus'
 import {useCookies} from "vue3-cookies"
-import {onBeforeMount, ref} from "vue"
+import {onBeforeMount} from "vue"
 
-
-let redirect_uri = undefined
-let accessToken = undefined
-
-const router = useRouter()
+let redirect_uri
+let accessToken
 const route = useRoute()
+const router = useRouter()
+const {cookies} = useCookies()
 
 onBeforeMount(async () => {
-  // 获取查询参数
   redirect_uri = route.query.redirect
   console.log('redirect_uri ->', redirect_uri)
-
-  accessToken = getCookies('accessToken')
+  accessToken = cookies.get('accessToken')
+  console.log('accessToken ->', accessToken)
 })
-
-
-function getCookies(name) {
-  const {cookies} = useCookies()
-  return cookies.get(name)
-}
 
 function onFormSubmit() {
   if (accessToken) {
-    // 有accessToken，直接重定向
-    window.location.href = redirect_uri
+    window.location.href = `${redirect_uri}?pmt_server=${window.location.origin}&pmt_token=${accessToken}`
   } else {
-    // 没有accessToken，跳登录页
-    router.push({name: 'login', query: {redirect: '/oauth.html', origin_redirect: redirect_uri}})
+    router.push({name: 'login', query: {redirect: '/oauth', origin_redirect: redirect_uri}})
   }
 }
 
