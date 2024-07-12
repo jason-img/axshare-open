@@ -1,51 +1,70 @@
-<script>
-import { useRoute, useRouter } from 'vue-router'
+<script setup lang="js">
+import {useRoute, useRouter} from 'vue-router'
 import {ElMessage} from 'element-plus'
 import axios from 'axios'
+import {useCookies} from "vue3-cookies"
+import {onBeforeMount, ref} from "vue"
 
-export default {
-  name: "LoginView",
-  data() {
-    return {
-      redirect_uri: '',
-      username: '',
-      password: '',
-    }
-  },
-  created() {
-    const route = useRoute()
+let redirect_uri = undefined
+let origin_redirect_uri = undefined
+let accessToken = undefined
+const username = ref('')
+const password = ref('')
 
-    // 获取动态路由参数
-    this.redirect_uri = route.params.redirect_uri
+const router = useRouter()
+const route = useRoute()
 
-    // 获取查询参数
-    const queryParam = route.query.someQueryParam
+onBeforeMount(async () => {
+  // 获取动态路由参数
+  console.log(route)
+  redirect_uri = route.query.redirect
+  origin_redirect_uri = route.query.origin_redirect
+  console.log('redirect_uri ->', redirect_uri)
+  console.log('origin_redirect_uri ->', origin_redirect_uri)
 
-    // 你也可以使用router.push或router.replace来改变路由
-    // const router = useRouter()
-    // router.push({ path: '/user/123' })
-    // router.replace({ path: '/user/123' })
-  },
-  methods: {
-    onFormSubmit() {
-      const formData = new FormData()
-      formData.append('username', this.username)
-      formData.append('password', this.password)
-      axios.post('http://127.0.0.1:8000/api/user/login', formData).then(res => {
-        console.log(res.data)
-      }).catch(e => {
-        console.log(e)
-        ElMessage({
-          message: '登录失败 ->' + e,
-          type: 'error',
-        })
-      })
-    },
-    onFormClean() {
-
-    }
+  accessToken = getCookies('accessToken')
+  if (accessToken) {
+    redirectTo()
   }
+})
+
+function getCookies(name) {
+  const {cookies} = useCookies()
+  return cookies.get(name)
 }
+
+function setCookies(name, value, expireTimes) {
+  const {cookies} = useCookies()
+  cookies.set(name, value, expireTimes)
+}
+
+function redirectTo() {
+  router.push({path: redirect_uri, query:{redirect: origin_redirect_uri}})
+}
+
+function onFormSubmit() {
+  const formData = new FormData()
+  formData.append('username', username.value)
+  formData.append('password', password.value)
+  axios.post('http://127.0.0.1:8000/api/user/login', formData).then(res => {
+    console.log(res.data)
+    setCookies('accessToken', res.data.access_token, 1)
+    if (redirect_uri) {
+      redirectTo()
+    }
+  }).catch(e => {
+    console.log(e)
+    ElMessage({
+      message: '登录失败 ->' + e,
+      type: 'error',
+    })
+  })
+}
+
+function onFormClean() {
+  console.log('onFormClean')
+}
+
 </script>
 
 <template>

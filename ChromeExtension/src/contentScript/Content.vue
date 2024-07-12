@@ -302,7 +302,8 @@ async function goAuth() {
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      window.location.href = currentServer + '/api/user/oauth.html?redirect=' + encodeURIComponent(window.location.href)
+      // window.location.href = currentServer + '/oauth.html?redirect=' + encodeURIComponent(window.location.href)
+      window.location.href = 'http://localhost:5173/oauth.html?redirect=' + encodeURIComponent(window.location.href)
     }
   })
 }
