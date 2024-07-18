@@ -10,10 +10,8 @@ const router = useRouter()
 const {cookies} = useCookies()
 
 onBeforeMount(async () => {
-  redirect_uri = route.query.redirect
-  console.log('redirect_uri ->', redirect_uri)
+  redirect_uri = route.query.redirect || '/'
   accessToken = cookies.get('accessToken')
-  console.log('accessToken ->', accessToken)
 })
 
 function onFormSubmit() {
@@ -49,11 +47,5 @@ function onFormSubmit() {
   color: #999;
   padding-left: 0;
   list-style: none;
-}
-
-.el-button {
-  width: 315px;
-  position: absolute;
-  bottom: 24px;
 }
 </style>

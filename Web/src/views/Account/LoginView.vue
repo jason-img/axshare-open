@@ -90,8 +90,8 @@ function onFormSubmit() {
                     placeholder="请输入登录密码"></el-input>
         </el-form-item>
         <el-form-item label="">
-          <p class="tips-forget"><a class="tips-link" href="/find_password'">忘记密码</a></p>
-          <el-button native-type="submit" :loading="isLoading" type="primary">
+          <p class="tips-forget"><el-link class="tips-link" @click="router.push({name: 'find_password'})">忘记密码</el-link></p>
+          <el-button native-type="submit" :loading="isLoading" type="primary" style="position: unset;">
             登录
           </el-button>
         </el-form-item>
@@ -99,9 +99,9 @@ function onFormSubmit() {
     </div>
     <div class="tips-container">
 
-      <p>没有账号？<a class="tips-link" href="/reg">立即注册</a></p>
-      <p>登录或注册既表示同意《<a class="tips-link" href="/services_agreement'">
-        {{ $env.VITE_APP_NAME }} 服务协议</a>》</p>
+      <p>没有账号？<el-link class="tips-link"  @click="router.push({name: 'reg'})">立即注册</el-link></p>
+      <p>登录或注册既表示同意《<el-link class="tips-link" href="/services_agreement">
+        {{ $env.VITE_APP_NAME }} 服务协议</el-link>》</p>
     </div>
   </div>
 </template>
@@ -115,15 +115,5 @@ function onFormSubmit() {
   text-align: right;
   width: 100%;
   font-size: 12px;
-
-  .tips-link {
-    text-decoration: underline;
-    color: gray;
-    font-weight: bold;
-  }
-}
-
-.el-button {
-  width: 315px;
 }
 </style>
