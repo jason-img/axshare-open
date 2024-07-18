@@ -5,7 +5,7 @@ import axios from 'axios'
 import {useCookies} from "vue3-cookies"
 import {onMounted, reactive, ref} from "vue"
 import {jwtDecode} from 'jwt-decode'
-import {Notification} from '@element-plus/icons-vue'
+import {User, Lock} from '@element-plus/icons-vue'
 
 const baseUrl = 'http://127.0.0.1:8000'
 let redirect_uri
@@ -78,99 +78,52 @@ function onFormSubmit() {
 </script>
 
 <template>
-  <div class="admin-login-container">
-    <div class="header">
-      <el-icon size="36px">
-        <Notification/>
-      </el-icon>
-      {{ $env.VITE_APP_NAME }}
+  <div class="account-card">
+    <h1>{{ $env.VITE_APP_NAME }}</h1>
+    <div>
+      <el-form :model="postData" :rules="formRules" @submit.prevent="onFormSubmit" ref="ruleFormRef">
+        <el-form-item label="" prop="username">
+          <el-input :prefix-icon="User" v-model="postData.username" placeholder="请输入登录账号"></el-input>
+        </el-form-item>
+        <el-form-item label="" prop="password">
+          <el-input :prefix-icon="Lock" v-model="postData.password" type="password"
+                    placeholder="请输入登录密码"></el-input>
+        </el-form-item>
+        <el-form-item label="">
+          <p class="tips-forget"><a class="tips-link" href="/find_password'">忘记密码</a></p>
+          <el-button native-type="submit" :loading="isLoading" type="primary">
+            登录
+          </el-button>
+        </el-form-item>
+      </el-form>
     </div>
-    <div class="admin-login">
-      <div class="admin-login-banner">
-        <img src="/static/login-banner.png" alt=""/>
-      </div>
-      <div class="admin-login-form">
-        <h3 class="title">管理员登录</h3>
+    <div class="tips-container">
 
-        <el-form :model="postData" :rules="formRules" @submit.prevent="onFormSubmit" ref="ruleFormRef">
-          <el-form-item label="" prop="username" style="margin-bottom: 40px">
-            <el-input autocomplete="off" v-model="postData.username" placeholder="请输入登录账号"></el-input>
-          </el-form-item>
-          <el-form-item label="" prop="password" style="margin-bottom: 40px">
-            <el-input v-model="postData.password" type="password" placeholder="请输入登录密码"></el-input>
-          </el-form-item>
-          <el-form-item>
-            <el-button native-type="submit" autocomplete="off" :loading="isLoading" type="primary"
-                       class="admin-block-button login-btn">
-              登录
-            </el-button>
-          </el-form-item>
-        </el-form>
-      </div>
+      <p>没有账号？<a class="tips-link" href="/reg">立即注册</a></p>
+      <p>登录或注册既表示同意《<a class="tips-link" href="/services_agreement'">
+        {{ $env.VITE_APP_NAME }} 服务协议</a>》</p>
     </div>
   </div>
 </template>
 
-
 <style scoped>
-.admin-login-container {
+.el-form-item {
+  margin-top: 30px;
+}
+
+.tips-container, .tips-forget {
+  text-align: right;
   width: 100%;
-  height: 100%;
-  background: url('/static/login-bg.png') no-repeat fixed;
-  background-size: cover;
-  overflow: auto;
+  font-size: 12px;
 
-  .header {
-    display: flex;
-    align-items: center;
-    font-size: 30px;
-    color: #fff;
-    padding: 25px;
-
-    img {
-      margin-right: 24px;
-    }
+  .tips-link {
+    text-decoration: underline;
+    color: gray;
+    font-weight: bold;
   }
+}
 
-  .admin-login {
-    background: #ffffff;
-    border-radius: 0;
-    padding: 30px;
-    margin: 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    box-sizing: border-box;
-  }
-
-  .admin-login-banner {
-    overflow: hidden;
-    height: 100%;
-    display: flex;
-    align-items: center;
-
-    img {
-      height: 450px;
-    }
-  }
-
-  .login-btn {
-    width: 50px;
-    line-height: 54px;
-    font-size: 16px;
-    padding: 0;
-  }
-
-  .admin-login-form {
-    width: 378px;
-    flex-shrink: 0;
-    padding: 0 90px;
-
-    .title {
-      text-align: center;
-      font-size: 30px;
-      color: #409eff;
-    }
-  }
+.el-button {
+  width: 315px;
 }
 </style>

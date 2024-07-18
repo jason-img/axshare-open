@@ -24,21 +24,36 @@ function onFormSubmit() {
   }
 }
 
-function onFormClean() {
-  console.log('onFormClean')
-}
-
 </script>
 
 <template>
-  <div class="login">
-    <el-form>
-      <el-button type="primary" size="small" @click="onFormSubmit">授权</el-button>
-      <el-button size="small" @click="onFormClean">清除</el-button>
-    </el-form>
+  <div class="account-card">
+    <h1>{{ $env.VITE_APP_NAME }}</h1>
+    <div class="auth-info">
+      <span>该应用正在申请以下权限，请确认</span>
+      <ul>
+        <li>- 获取基本用户信息</li>
+        <li>- 获取项目列表</li>
+        <li>- 创建新项目</li>
+        <li>- 更新项目 html</li>
+      </ul>
+    </div>
+    <el-button type="primary" @click="onFormSubmit">确认授权</el-button>
   </div>
 </template>
 
 <style scoped>
+.auth-info ul {
+  margin-top: 8px;
+  line-height: 1.75;
+  color: #999;
+  padding-left: 0;
+  list-style: none;
+}
 
+.el-button {
+  width: 315px;
+  position: absolute;
+  bottom: 24px;
+}
 </style>
