@@ -23,6 +23,15 @@ def delete_branch(project_id: str, branch: int) -> None:
     pass
 
 
+def clean_old_branch(project_id: str) -> None:
+    """
+    TODO 清理过期分支
+    :param project_id: 项目ID
+    :return:
+    """
+    pass
+
+
 def link_axure_base_file(project_id: str, axure_version: int) -> None:
     """
     将对应版本的Axure plugins、resources 目录链接到项目
