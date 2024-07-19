@@ -98,5 +98,5 @@ async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)])
 
     user = await get_user(token_data.username)
 
-    print('current user ->', user.username)
+    # print('current user ->', user.username)
     return user

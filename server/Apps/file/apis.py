@@ -16,7 +16,7 @@ router = APIRouter()
 
 
 @router.post("/upload", response_model=dict)
-async def upload_file(
+def upload_file(
         *,
         project_id: str = Form(description='项目ID'),
         branch: str = Form(description='文档版本分支'),
