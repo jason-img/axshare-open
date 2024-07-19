@@ -463,7 +463,7 @@ async function doSyncSucceed() {
   */
 
   try {
-    await axios.post(`${currentServer}/api/project/sync_success`, {
+    await axios.post(`${currentServer}/api/project/branch/sync_success`, {
       'project_id': ruleForm.project.id,
       'branch': currentBranch,
       'axure_version': docInfo.axureVersion,
