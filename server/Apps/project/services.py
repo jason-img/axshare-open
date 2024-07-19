@@ -5,7 +5,17 @@ from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE
 
 def rebase_branch(project_id: str, branch: int) -> None:
     """
-    将主分支变基到指定分支
+    TODO 将主分支变基到指定分支
+    :param project_id: 项目ID
+    :param branch: 分支号
+    :return:
+    """
+    pass
+
+
+def delete_branch(project_id: str, branch: int) -> None:
+    """
+    TODO 删除指定分支
     :param project_id: 项目ID
     :param branch: 分支号
     :return:

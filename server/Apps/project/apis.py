@@ -15,7 +15,7 @@ from config import UPLOAD_DIR
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from .models import ShareStatus
-from .services import link_axure_base_file, rebase_branch
+from .services import link_axure_base_file, rebase_branch, delete_branch
 
 router = APIRouter()
 
@@ -90,7 +90,11 @@ async def project_branch_sync_success(
 
 @router.post("/branch/rollback", response_model=dict, description='回退项目版本分支')
 async def project_branch_rollback(
+        *,
         project_id: str,
         branch: int,
-        current_user: UserModel = Depends(get_current_active_user)):
+        current_user: UserModel = Depends(get_current_active_user),
+        background_tasks: BackgroundTasks
+):
+    background_tasks.add_task(delete_branch, project_id, branch)
     return {"project_id": project_id, "branch": branch}
