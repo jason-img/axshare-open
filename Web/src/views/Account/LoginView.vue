@@ -7,7 +7,6 @@ import {onMounted, reactive, ref} from "vue"
 import {jwtDecode} from 'jwt-decode'
 import {User, Lock} from '@element-plus/icons-vue'
 
-const baseUrl = 'http://127.0.0.1:8000'
 let redirect_uri
 let origin_redirect_uri
 let accessToken
@@ -54,7 +53,7 @@ function onFormSubmit() {
       const formData = new FormData()
       formData.append('username', postData.username)
       formData.append('password', postData.password)
-      axios.post(`${baseUrl}/api/user/login`, formData).then(res => {
+      axios.post(`/api/user/login`, formData).then(res => {
         const expTimestamp = jwtDecode(res.data['access_token']).exp
         cookies.set('accessToken', res.data['access_token'], new Date(expTimestamp * 1000))
         ElMessage({
@@ -90,7 +89,9 @@ function onFormSubmit() {
                     placeholder="请输入登录密码"></el-input>
         </el-form-item>
         <el-form-item label="">
-          <p class="tips-forget"><el-link class="tips-link" @click="router.push({name: 'find_password'})">忘记密码</el-link></p>
+          <p class="tips-forget">
+            <el-link class="tips-link" @click="router.push({name: 'find_password'})">忘记密码</el-link>
+          </p>
           <el-button native-type="submit" :loading="isLoading" type="primary" style="position: unset;">
             登录
           </el-button>
@@ -99,9 +100,15 @@ function onFormSubmit() {
     </div>
     <div class="tips-container">
 
-      <p>没有账号？<el-link class="tips-link"  @click="router.push({name: 'reg'})">立即注册</el-link></p>
-      <p>登录或注册既表示同意《<el-link class="tips-link" href="/services_agreement">
-        {{ $env.VITE_APP_NAME }} 服务协议</el-link>》</p>
+      <p>没有账号？
+        <el-link class="tips-link" @click="router.push({name: 'reg'})">立即注册</el-link>
+      </p>
+      <p>登录或注册既表示同意《
+        <el-link class="tips-link" href="/services_agreement">
+          {{ $env.VITE_APP_NAME }} 服务协议
+        </el-link>
+        》
+      </p>
     </div>
   </div>
 </template>

@@ -3,7 +3,6 @@ import {useCookies} from "vue3-cookies"
 import router from "@/router.js";
 import {onMounted} from "vue";
 import {ElMessage} from "element-plus";
-import {Lock, User} from "@element-plus/icons-vue";
 
 let accessToken
 
@@ -16,7 +15,7 @@ onMounted(async () => {
 })
 
 function doRedirect() {
-  router.push({path: "/login"})
+  router.push({name: "login"})
 }
 
 function onLogout() {

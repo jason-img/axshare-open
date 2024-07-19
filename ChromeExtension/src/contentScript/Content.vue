@@ -16,7 +16,7 @@ let localhost = '/'
 // PMT服务器 登录状态
 const pmtAuthed = ref(false)
 // pmt server
-const defaultServer = 'http://127.0.0.1:8000'  // 'https://axshare.pmtoolkit.org'
+const defaultServer = 'http://localhost:5173'  // 'https://axshare.pmtoolkit.org'
 // 自建服务器 登录状态
 const customAuthed = ref(false)
 // 当前服务器地址
@@ -29,8 +29,6 @@ const authedServers = ref([])
 const serverTokens = ref({})
 // 状态标识：表单弹窗显示
 const formDialogVisible = ref(false)
-// 表单标签宽度
-const formLabelWidth = '140px'
 // 表单校验ref
 const ruleFormRef = ref()
 // 状态标识：项目下拉列表加载中
@@ -302,8 +300,7 @@ async function goAuth() {
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      // window.location.href = currentServer + '/oauth?redirect=' + encodeURIComponent(window.location.href)
-      window.location.href = `http://localhost:5173/oauth?redirect=${window.location.origin}${window.location.pathname}`
+      window.location.href = `${currentServer}/oauth?redirect=${window.location.origin}${window.location.pathname}`
     }
   })
 }
@@ -632,7 +629,7 @@ function injectIcon() {
         class="demo-ruleForm"
         status-icon
       >
-        <el-form-item label="同步到" :label-width="formLabelWidth" prop="serverType">
+        <el-form-item label="同步到" label-width="140px" prop="serverType">
           <el-radio-group v-model="ruleForm.serverType" class="ml-4" @change="onServerTypeChanged">
             <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org
               <el-popconfirm
@@ -660,7 +657,7 @@ function injectIcon() {
             </el-radio>
           </el-radio-group>
         </el-form-item>
-        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" :label-width="formLabelWidth" prop="serverUrl">
+        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" label-width="140px" prop="serverUrl">
           <el-select
             v-model="ruleForm.serverUrl"
             filterable
@@ -680,10 +677,10 @@ function injectIcon() {
             />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="!currentToken" :label-width="formLabelWidth">
+        <el-form-item v-if="!currentToken" label-width="140px">
           <el-button type="primary" @click="goAuth">去授权</el-button>
         </el-form-item>
-        <el-form-item v-else label="项目" :label-width="formLabelWidth" prop="project">
+        <el-form-item v-else label="项目" label-width="140px" prop="project">
           <el-select
             v-model="ruleForm.project"
             placeholder="请选择或新增项目"
