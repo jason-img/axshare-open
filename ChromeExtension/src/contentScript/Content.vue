@@ -449,7 +449,7 @@ async function doUpload(formData) {
   formData.append('branch', currentBranch)
 
   try {
-    await axios.post(currentServer + '/api/file/upload', formData)
+    await axios.post(currentServer + '/api/project/sync/upload', formData)
     // 更新进度条
     updateProgress()
   } catch (e) {
@@ -463,7 +463,7 @@ async function doSyncSucceed() {
   */
 
   try {
-    await axios.post(`${currentServer}/api/project/branch/sync_success`, {
+    await axios.post(`${currentServer}/api/project/sync/success`, {
       'project_id': ruleForm.project.id,
       'branch': currentBranch,
       'axure_version': docInfo.axureVersion,
@@ -477,7 +477,7 @@ function doRollbackBranch() {
   /*
   * 回滚文档版本
   */
-  axios.post(`${currentServer}/api/project/branch/rollback`, {
+  axios.post(`${currentServer}/api/project/sync/rollback`, {
     'project_id': ruleForm.project.id,
     'branch': currentBranch,
   }).then(response => {
