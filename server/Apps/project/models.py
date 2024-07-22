@@ -1,6 +1,5 @@
 from tortoise import fields
 from tortoise.models import Model
-from Apps.user.models import UserModel
 from .enums import ShareStatus
 
 
@@ -12,6 +11,9 @@ class ProjectModel(Model):
     share_code: str = fields.CharField(max_length=25, null=True, description='分享密码')
     axure_version: int = fields.IntField(null=True, description='项目Axure版本')
     current_branch: int = fields.IntField(null=True, description='当前项目分支')
+    disabled: bool = fields.BooleanField(default=False, description='是否禁用')
+    modified_at = fields.DatetimeField(auto_now=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
 
     class Meta:
         table = "projects"

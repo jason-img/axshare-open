@@ -8,6 +8,8 @@ class UserModel(Model):
     fullname: str = fields.CharField(max_length=25, null=True, description='全名')
     hashed_password: str = fields.CharField(max_length=255, description='密码hash 值')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')
+    modified_at = fields.DatetimeField(auto_now=True)
+    created_at = fields.DatetimeField(auto_now_add=True)
 
     class Meta:
         table = "users"
