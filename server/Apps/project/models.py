@@ -9,7 +9,7 @@ class ProjectModel(Model):
     owner_id: int = fields.IntField(index=True, description='业主ID')
     teamwork_ids: str = fields.CharField(null=True, default=None, max_length=255, description='协作者ID（逗号分隔)')
     shared: ShareStatus = fields.IntEnumField(ShareStatus, default=ShareStatus.NotShared, description='分项状态')
-    share_code: str = fields.CharField(max_length=25, null=True, description='分享密码')
+    share_code: str = fields.CharField(null=True, max_length=25, description='分享密码')
     axure_version: int = fields.IntField(null=True, description='项目Axure版本')
     current_branch: int = fields.BigIntField(null=True, description='当前项目分支')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')

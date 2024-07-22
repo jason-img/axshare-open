@@ -1,10 +1,11 @@
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI  # , Depends
 from tortoise.contrib.fastapi import register_tortoise
 import config
 from middleware import add_middleware
 from router import add_router
-from event import add_event_handle
 
+
+# from event import add_event_handle
 # from Apps.user.services import get_current_active_user
 # from Utils.logger import Logger
 
@@ -25,7 +26,7 @@ def generate_application() -> FastAPI:
     # 添加中间件
     add_middleware(_app)
     # 添加事件处理
-    add_event_handle(_app)
+    # add_event_handle(_app)
     # 添加路由
     add_router(_app)
 

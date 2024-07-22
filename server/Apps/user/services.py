@@ -4,14 +4,13 @@ from typing import Annotated
 import jwt
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
-from tortoise.exceptions import DoesNotExist
 from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
-from loguru import logger
+from tortoise.exceptions import DoesNotExist
 
-from .schemas import UserSchema, UserSchemaInDB, TokenDataSchema
-from .models import UserModel
 import config as cfg
+from .models import UserModel
+from .schemas import TokenDataSchema
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
