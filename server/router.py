@@ -1,6 +1,5 @@
 from fastapi import FastAPI
 
-from Apps.file.apis import router as file_router
 from Apps.project.apis import router as project_router
 from Apps.user.apis import router as user_router
 from config import IS_DEV, GLOBAL_PREFIX
@@ -22,4 +21,3 @@ def add_router(app: FastAPI):
 
     app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["Users"])
     app.include_router(project_router, prefix=f"{GLOBAL_PREFIX}/project", tags=["Projects"])
-    app.include_router(file_router, prefix=f"{GLOBAL_PREFIX}/file", tags=["Project Files"])

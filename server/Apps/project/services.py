@@ -1,8 +1,22 @@
 import os
 import shutil
+from fastapi import UploadFile
 
 from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE
-from Utils.utils import move_dir_to_parent
+from Utils.utils import move_dir_to_parent, create_path
+
+
+async def save_files(project_id: str, branch: str, files: list[UploadFile]):
+    for file in files:
+        filepath = os.path.join(UPLOAD_DIR, project_id, branch, file.filename)
+        if SYS_TYPE == 'Windows':
+            filepath = filepath.replace('/', '\\')
+            create_path('\\'.join(filepath.split('\\')[:-1]))
+        else:
+            create_path('/'.join(filepath.split('/')[:-1]))
+        with open(filepath, mode="wb+") as file_buffer:
+            file_data = await file.read()
+            file_buffer.write(file_data)
 
 
 def rebase_branch(project_id: str, branch: int) -> None:

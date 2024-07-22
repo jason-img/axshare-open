@@ -1,8 +1,11 @@
 from typing import Annotated
-
+from copy import deepcopy
 from fastapi import (
     APIRouter,
     Body,
+    Form,
+    UploadFile,
+    File,
     HTTPException,
     Depends,
     status,
@@ -15,9 +18,23 @@ from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from .models import ProjectModel
 from .schemas import GetProjectRes
-from .services import link_axure_base_file, rebase_branch, delete_branch
+from .services import save_files, link_axure_base_file, rebase_branch, delete_branch
 
 router = APIRouter()
+
+
+@router.post("/sync/upload", response_model=dict)
+def upload_file(
+        *,
+        project_id: str = Form(description='项目ID'),
+        branch: str = Form(description='文档版本分支'),
+        files: list[UploadFile] = File(description="项目文件"),
+        current_user: UserModel = Depends(get_current_active_user),
+        background_tasks: BackgroundTasks
+):
+    background_tasks.add_task(save_files, project_id, branch, deepcopy(files))
+
+    return {'msg': 'ok', 'branch': branch}
 
 
 @router.get("/list", response_model=list[GetProjectRes], description='返回项目列表')

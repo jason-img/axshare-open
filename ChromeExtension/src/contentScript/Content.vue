@@ -405,7 +405,7 @@ async function doUpload(formData) {
   formData.append('branch', currentBranch)
 
   try {
-    await axios.post(currentServer['addr'] + '/api/file/upload', formData)
+    await axios.post(currentServer['addr'] + '/api/project/sync/upload', formData)
     // 更新进度条
     updateProgress()
   } catch (e) {
