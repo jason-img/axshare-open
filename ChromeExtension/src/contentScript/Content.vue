@@ -13,20 +13,15 @@ let docInfo = {
 // 本地start 文件所在路径
 let localhost = '/'
 
-// PMT服务器 登录状态
-const pmtAuthed = ref(false)
-// pmt server
-const defaultServer = 'http://localhost:5173'  // 'https://axshare.pmtoolkit.org'
-// 自建服务器 登录状态
-const customAuthed = ref(false)
-// 当前服务器地址
-let currentServer = defaultServer
-// 当前服务器 token
-const currentToken = ref('')
-// 已登录的服务器列表
-const authedServers = ref([])
-// 服务器 token 字典
-const serverTokens = ref({})
+// 默认服务器地址
+const defaultServer = {
+  'addr': 'http://localhost:5173',  // 'https://axshare.pmtoolkit.org'
+  'token': '',
+}
+// 当前服务器
+let currentServer = reactive({})
+// 服务器列表
+const serverList = ref([])
 // 状态标识：表单弹窗显示
 const formDialogVisible = ref(false)
 // 表单校验ref
@@ -37,7 +32,6 @@ const loadingProject = ref(false)
 const projectOptions = ref([])
 // 表单字段
 const ruleForm = reactive({
-  serverType: ref(0),  // 0=PTM, 1=Custom
   serverUrl: ref(''),
   project: ref({}),
 })
@@ -63,16 +57,26 @@ const remoteProjectLink = ref('')
 
 // 请求拦截器中携带token进行请求
 axios.interceptors.request.use(config => {
-  config.headers.Authorization = currentToken.value ? `Bearer ${currentToken.value}` : null
+  config.headers.Authorization = currentServer.token ? `Bearer ${currentServer.token}` : null
   return config
 })
+
+axios.interceptors.response.use(
+  res => {
+    return res.data
+  }, error => {
+    if (error.response.status === 401) {
+      // 认证失败，清除登录状态
+      currentServer.token = ''
+      setTokenStorage()
+    }
+    return Promise.reject(error)
+  },
+)
 
 
 // 表单校验规则
 const formRules = {
-  serverType: [
-    { required: true, message: '请选择服务器类型', trigger: 'change' },
-  ],
   serverUrl: [
     {
       required: true,
@@ -99,17 +103,16 @@ onBeforeMount(async () => {
   // 授权登录后回调原型地址，从url中获取授权的token
   const matchToken = document.location.href.match(/[?&]pmt_token=([^#&]{10,255})/)
   if (matchToken) {
-    const accessToken = matchToken[1]
+    currentServer.token = matchToken[1]
 
     const matchServer = document.location.href.match(/[?&]pmt_server=([^#&]{10,255})/)
-    if (matchServer && matchServer[1] !== defaultServer) {
-      currentServer = matchServer[1]
+    if (matchServer && matchServer[1] !== defaultServer.addr) {
+      currentServer.addr = matchServer[1]
     } else {
-      currentServer = defaultServer
+      currentServer.addr = defaultServer.addr
     }
 
-    serverTokens.value[currentServer] = accessToken
-    await setTokenStorage(currentServer, accessToken)
+    await setTokenStorage(currentServer.addr, currentServer.token)
 
     ElMessage({
       message: '授权成功',
@@ -151,25 +154,11 @@ function getTokensStorage() {
   */
   chrome.storage.sync.get(['tokens'], (result) => {
     if (result.tokens) {
-      // 初始化 serverTokens
-      serverTokens.value = result.tokens
-      if (serverTokens.value[defaultServer]) {
-        currentToken.value = serverTokens.value[defaultServer]
-        pmtAuthed.value = true
-      } else {
-        serverTokens.value[defaultServer] = ''
-      }
-
-      // 初始化 authedServers
-      if (serverTokens.value) {
-        let arr = []
-        for (let k in serverTokens.value) {
-          if (k !== defaultServer && serverTokens.value[k]) {
-            arr.push(k)
-          }
-        }
-        authedServers.value = arr
-      }
+      serverList.value = result.tokens
+      console.log('getTokensStorage result.tokens ->', result.tokens)
+      console.log('serverList.value ->', serverList.value)
+    } else {
+      serverList.value.push(defaultServer)
     }
   })
 }
@@ -178,43 +167,18 @@ async function setTokenStorage(server = null, token = null) {
   /*
   * 将服务器token 保存到storage
   */
-  if (server && token) {
-    const result = await chrome.storage.sync.get(['tokens'])
-    let tokens = result['tokens'] ? result['tokens'] : {}
-    tokens[server] = token
-    serverTokens.value[server] = token
-    await chrome.storage.sync.set({ tokens: tokens })
-  } else {
-    await chrome.storage.sync.set({ tokens: serverTokens.value })
-  }
-}
-
-function onServerTypeChanged() {
-  /*
-  * 服务器类型更改
-  */
-  if (ruleForm.serverType === 0) {
-    currentServer = defaultServer
-    if (serverTokens.value[defaultServer]) {
-      currentToken.value = serverTokens.value[defaultServer]
-      pmtAuthed.value = true
+  if (server) {
+    let s = serverList.value.find(ele => ele['addr'] === server)
+    if (s) {
+      s.token = token
     } else {
-      currentToken.value = ''
-      pmtAuthed.value = false
-    }
-  } else {
-    currentServer = ruleForm.serverUrl
-
-    const _key = ruleForm.serverUrl
-    if (ruleForm.serverUrl && serverTokens.value[_key]) {
-      currentToken.value = serverTokens.value[_key]
-      customAuthed.value = true
-    } else {
-      currentToken.value = ''
-      customAuthed.value = false
+      serverList.value.push({ addr: server, token: token })
     }
   }
+
+  await chrome.storage.sync.set({ tokens: serverList.value })
 }
+
 
 function onServerUrlChanged() {
   /*
@@ -222,22 +186,14 @@ function onServerUrlChanged() {
   */
   ruleFormRef.value.validate((valid, fields) => {
     if (valid || !fields.serverUrl) {
-      currentServer = ruleForm.serverUrl
+      currentServer.addr = ruleForm.serverUrl
 
-      let _key = ruleForm.serverUrl
-      if (serverTokens.value[_key]) {
-        customAuthed.value = true
-        currentToken.value = serverTokens.value[_key]
-      } else {
-        customAuthed.value = false
-        currentToken.value = ''
-      }
-    } else {
-      customAuthed.value = false
-      currentToken.value = ''
+      const server = serverList.value.find(ele => ele['addr'] === ruleForm.serverUrl)
+      currentServer.token = server ? server['token'] : ''
     }
   })
 }
+
 
 function getRemoteProjects(query) {
   /*
@@ -245,7 +201,7 @@ function getRemoteProjects(query) {
   */
 
   loadingProject.value = true
-  axios.get(`${currentServer}/api/project/list?query=${query}`).then(res => {
+  axios.get(`${currentServer['addr']}/api/project/list?query=${query}`).then(res => {
     projectOptions.value = res.data
     loadingProject.value = false
   }).catch(e => {
@@ -273,7 +229,7 @@ function onAddProjectConfirm() {
   const formData = new FormData()
   formData.append('name', addingProjectName.value)
 
-  axios.post(`${currentServer}/api/project/create`, formData).then(res => {
+  axios.post(`${currentServer['addr']}/api/project/create`, formData).then(res => {
     projectOptions.value.push(res.data)
     ruleForm.project = res.data
     clearAddingState()
@@ -300,7 +256,7 @@ async function goAuth() {
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      window.location.href = `${currentServer}/oauth?redirect=${window.location.origin}${window.location.pathname}`
+      window.location.href = `${currentServer['addr']}/oauth?redirect=${window.location.origin}${window.location.pathname}`
     }
   })
 }
@@ -309,17 +265,17 @@ function cancelAuth() {
   /*
   * 清除当前服务器登录状态
   */
-  if (ruleForm.serverType === 0) {
-    serverTokens.value[defaultServer] = ''
-    currentToken.value = ''
-    pmtAuthed.value = false
-  } else if (ruleForm.serverUrl) {
-    serverTokens.value[ruleForm.serverUrl] = ''
-    currentToken.value = ''
-    customAuthed.value = false
-    // 从已授权的服务器列表中删除
-    authedServers.value.filter(item => item !== ruleForm.serverUrl)
-  }
+  // if (ruleForm.serverUrl === defaultServer.addr) {
+  //   serverTokens.value[defaultServer] = ''
+  //   currentToken.value = ''
+  //   currentServerAuthed.value = false
+  // } else if (ruleForm.serverUrl) {
+  //   serverTokens.value[ruleForm.serverUrl] = ''
+  //   currentToken.value = ''
+  //   customServerAuthed.value = false
+  //   // 从已授权的服务器列表中删除
+  //   serverList.value = serverList.value.filter(item => item['addr'] !== ruleForm.serverUrl)
+  // }
 
   setTokenStorage()
 }
@@ -449,7 +405,7 @@ async function doUpload(formData) {
   formData.append('branch', currentBranch)
 
   try {
-    await axios.post(currentServer + '/api/file/upload', formData)
+    await axios.post(currentServer['addr'] + '/api/file/upload', formData)
     // 更新进度条
     updateProgress()
   } catch (e) {
@@ -463,7 +419,7 @@ async function doSyncSucceed() {
   */
 
   try {
-    await axios.post(`${currentServer}/api/project/branch/sync_success`, {
+    await axios.post(`${currentServer['addr']}/api/project/branch/sync_success`, {
       'project_id': ruleForm.project.id,
       'branch': currentBranch,
       'axure_version': docInfo.axureVersion,
@@ -477,7 +433,7 @@ function doRollbackBranch() {
   /*
   * 回滚文档版本
   */
-  axios.post(`${currentServer}/api/project/branch/rollback`, {
+  axios.post(`${currentServer['addr']}/api/project/branch/rollback`, {
     'project_id': ruleForm.project.id,
     'branch': currentBranch,
   }).then(response => {
@@ -522,7 +478,7 @@ function onSyncSuccess() {
   * 项目同步完成
   */
   // 更新项目远程地址
-  remoteProjectLink.value = `${currentServer}/upload/${ruleForm.project.id}/start.html`
+  remoteProjectLink.value = `${currentServer['addr']}/upload/${ruleForm.project.id}/start.html`
 
   doSyncSucceed()
 
@@ -629,35 +585,7 @@ function injectIcon() {
         class="demo-ruleForm"
         status-icon
       >
-        <el-form-item label="同步到" label-width="140px" prop="serverType">
-          <el-radio-group v-model="ruleForm.serverType" class="ml-4" @change="onServerTypeChanged">
-            <el-radio :value="0" aria-selected="true" size="large">PMToolkit.org
-              <el-popconfirm
-                confirm-button-text="确认"
-                cancel-button-text="取消"
-                title="取消授权？"
-                @confirm="cancelAuth"
-              >
-                <template #reference>
-                  <el-tag v-show="pmtAuthed" type="success" effect="light" round>已授权</el-tag>
-                </template>
-              </el-popconfirm>
-            </el-radio>
-            <el-radio :value="1" size="large">自建服务器
-              <el-popconfirm
-                confirm-button-text="确认"
-                cancel-button-text="取消"
-                title="取消授权？"
-                @confirm="cancelAuth"
-              >
-                <template #reference>
-                  <el-tag v-show="customAuthed" type="success" effect="light" round>已授权</el-tag>
-                </template>
-              </el-popconfirm>
-            </el-radio>
-          </el-radio-group>
-        </el-form-item>
-        <el-form-item label="服务器地址" v-if="ruleForm.serverType===1" label-width="140px" prop="serverUrl">
+        <el-form-item label="服务器地址" label-width="140px" prop="serverUrl">
           <el-select
             v-model="ruleForm.serverUrl"
             filterable
@@ -670,14 +598,14 @@ function injectIcon() {
             @change="onServerUrlChanged"
           >
             <el-option
-              v-for="(item, index) in authedServers"
-              :key="index"
-              :label="item"
-              :value="item"
+              v-for="item in serverList"
+              :key="item.addr"
+              :label="item.addr"
+              :value="item.addr"
             />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="!currentToken" label-width="140px">
+        <el-form-item v-if="currentServer && !currentServer.token" label-width="140px">
           <el-button type="primary" @click="goAuth">去授权</el-button>
         </el-form-item>
         <el-form-item v-else label="项目" label-width="140px" prop="project">
@@ -725,9 +653,9 @@ function injectIcon() {
         </el-form-item>
 
       </el-form>
-      <template #footer
-                v-if="(ruleForm.serverType === 0 && pmtAuthed) || (ruleForm.serverType !== 0 && customAuthed)">
+      <template #footer v-if="currentServer && currentServer.token">
         <div class="dialog-footer">
+          <el-button type="danger" @click="cancelAuth">取消授权</el-button>
           <el-button @click="formDialogVisible = false">取消</el-button>
           <el-button type="primary" @click="onStartSync">同步</el-button>
         </div>
