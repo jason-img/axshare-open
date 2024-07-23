@@ -19,7 +19,7 @@ class ProjectModel(Model):
     class Meta:
         table = "projects"
         table_description = "原型项目表"
-        ordering = ["-pid"]
+        ordering = ["-modified_at"]
 
     def __str__(self):
         return self.name

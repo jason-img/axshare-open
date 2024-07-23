@@ -13,7 +13,7 @@ class UserModel(Model):
 
     class Meta:
         table = "users"
-        ordering = ["-uid"]
+        ordering = ["-modified_at"]
 
     def __str__(self):
         return self.username

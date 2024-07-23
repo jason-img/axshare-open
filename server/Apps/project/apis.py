@@ -24,7 +24,7 @@ router = APIRouter()
 
 
 @router.post("/sync/upload", response_model=dict)
-def upload_file(
+def sync_upload(
         *,
         project_id: str = Form(description='项目ID'),
         branch: str = Form(description='文档版本分支'),
@@ -37,15 +37,50 @@ def upload_file(
     return {'msg': 'ok', 'branch': branch}
 
 
+@router.post('/sync/success', response_model=dict, description='项目版本分支同步成功')
+async def sync_success(
+        *,
+        project_id: str = Body(),
+        axure_version: int = Body(),
+        branch: int = Body(),
+        current_user: UserModel = Depends(get_current_active_user),
+        background_tasks: BackgroundTasks
+):
+    background_tasks.add_task(link_axure_base_file, project_id, axure_version)
+    background_tasks.add_task(rebase_branch, project_id, branch)
+
+    project = await ProjectModel.get(pid=project_id)
+    project.axure_version = axure_version
+    await project.save()
+
+    return {'project_id': project_id, 'axure_version': axure_version, 'branch': branch}
+
+
+@router.post("/sync/rollback", response_model=dict, description='同步失败，回退项目版本分支')
+def sync_rollback(
+        *,
+        project_id: str = Body(),
+        branch: int = Body(),
+        current_user: UserModel = Depends(get_current_active_user),
+        background_tasks: BackgroundTasks
+):
+    background_tasks.add_task(delete_branch, project_id, branch)
+    return {"project_id": project_id, "branch": branch}
+
+
 @router.get("/list", response_model=list[GetProjectRes], description='返回项目列表')
 async def project_list(
         query: str | None = None,
         current_user: UserModel = Depends(get_current_active_user)
 ):
     if query:
-        return await ProjectModel.filter(owner_id=current_user.uid, disabled=False, name__icontains=query).all()
+        return await ProjectModel.filter(
+            owner_id=current_user.uid,
+            disabled=False,
+            name__icontains=query
+        ).all().order_by('-modified_at')
     else:
-        return await ProjectModel.filter(owner_id=current_user.uid, disabled=False).all()
+        return await ProjectModel.filter(owner_id=current_user.uid, disabled=False).all().order_by('-modified_at')
 
 
 @router.get("/detail", response_model=GetProjectRes, description='返回项目详情')
@@ -96,34 +131,3 @@ def project_delete(
 ):
     # TODO
     return {"project_id": project_id}
-
-
-@router.post('/branch/sync_success', response_model=dict, description='项目版本分支同步成功')
-async def project_branch_sync_success(
-        *,
-        project_id: str = Body(),
-        axure_version: int = Body(),
-        branch: int = Body(),
-        current_user: UserModel = Depends(get_current_active_user),
-        background_tasks: BackgroundTasks
-):
-    background_tasks.add_task(link_axure_base_file, project_id, axure_version)
-    background_tasks.add_task(rebase_branch, project_id, branch)
-
-    project = await ProjectModel.get(pid=project_id)
-    project.axure_version = axure_version
-    await project.save()
-
-    return {'project_id': project_id, 'axure_version': axure_version, 'branch': branch}
-
-
-@router.post("/branch/rollback", response_model=dict, description='同步失败，回退项目版本分支')
-def project_branch_rollback(
-        *,
-        project_id: str = Body(),
-        branch: int = Body(),
-        current_user: UserModel = Depends(get_current_active_user),
-        background_tasks: BackgroundTasks
-):
-    background_tasks.add_task(delete_branch, project_id, branch)
-    return {"project_id": project_id, "branch": branch}
