@@ -386,7 +386,6 @@ async function doUpload(_formData) {
   /*
   * 执行上传
   */
-  console.log(_formData)
   // 项目ID
   _formData.append('project_id', formObj.project['pid'])
   // axure 版本

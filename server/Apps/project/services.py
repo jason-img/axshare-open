@@ -35,7 +35,7 @@ def rebase_branch(project_id: str, branch: int) -> None:
         shutil.rmtree(os.path.join(UPLOAD_DIR, project_id, item), ignore_errors=True)
 
     # 将最新分支移动到根目录
-    move_dir_to_parent(os.path.join(UPLOAD_DIR, project_id, str(branch)), False)
+    move_dir_to_parent(os.path.join(UPLOAD_DIR, project_id, str(branch)), True)
 
 
 def delete_branch(project_id: str, branch: int) -> None:

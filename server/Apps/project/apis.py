@@ -51,6 +51,7 @@ async def sync_success(
 
     project = await ProjectModel.get(pid=project_id)
     project.axure_version = axure_version
+    project.current_branch = branch
     await project.save()
 
     return {'project_id': project_id, 'axure_version': axure_version, 'branch': branch}
