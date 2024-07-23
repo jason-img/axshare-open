@@ -11,8 +11,7 @@ let docInfo = {
   docTitle: '',
 }
 // 本地start 文件所在路径
-let localhost = '/'
-
+let localUrl = '/'
 // 默认服务器地址
 const defaultServer = 'http://localhost:5173'  // 'https://axshare.pmtoolkit.org'
 // 服务器字典 {addr: token}
@@ -138,9 +137,9 @@ onBeforeMount(async () => {
 onMounted(() => {
   if (window.location.origin === 'file://') {
     const _arr = window.location.href.split('/')
-    localhost = _arr.slice(0, _arr.length - 1).join('/') + '/'
+    localUrl = _arr.slice(0, _arr.length - 1).join('/') + '/'
   } else {
-    localhost = window.location.origin + '/'
+    localUrl = window.location.origin + '/'
   }
 
   // 监听消息，获取当前文档Axure 版本
@@ -341,7 +340,7 @@ async function readUrlData(filepath, resType = 'blob') {
   * 获取文件数据
   */
   try {
-    const response = await axios.get(localhost + filepath, { responseType: resType })
+    const response = await axios.get(localUrl + filepath, { responseType: resType })
     return response.data
   } catch (e) {
     await onSyncError(e)
