@@ -52,6 +52,7 @@ async def sync_success(
     project = await ProjectModel.get(pid=project_id)
     project.axure_version = axure_version
     project.current_branch = branch
+    project.modified_by = current_user.uid
     await project.save()
 
     return {'project_id': project_id, 'axure_version': axure_version, 'branch': branch}
@@ -119,6 +120,8 @@ async def project_create(
         pid=pid,
         name=name,
         owner_id=current_user.uid,
+        modified_by=current_user.uid,
+        created_by=current_user.uid,
         axure_version=axure_version,
     )
 

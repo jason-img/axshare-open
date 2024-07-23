@@ -13,8 +13,10 @@ class ProjectModel(Model):
     axure_version: int = fields.IntField(null=True, description='项目Axure版本')
     current_branch: int = fields.BigIntField(null=True, description='当前项目分支')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')
-    modified_at = fields.DatetimeField(auto_now=True)
-    created_at = fields.DatetimeField(auto_now_add=True)
+    modified_by: int = fields.IntField(index=True, description='最近修改用户ID')
+    modified_at = fields.DatetimeField(auto_now=True, description='最新修改时间')
+    created_by: int = fields.IntField(index=True, description='创建用户ID')
+    created_at = fields.DatetimeField(auto_now_add=True, description='创建时间')
 
     class Meta:
         table = "projects"
