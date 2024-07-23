@@ -14,21 +14,21 @@ let docInfo = {
 let localhost = '/'
 
 // 默认服务器地址
-const defaultServer = {
-  'addr': 'http://localhost:5173',  // 'https://axshare.pmtoolkit.org'
-  'token': '',
-}
+const defaultServer = 'http://localhost:5173'  // 'https://axshare.pmtoolkit.org'
 // 当前服务器
-let currentServer = reactive({})
+const currentServer = reactive({
+  'addr': '',
+  'token': '',
+})
 // 服务器列表
-const serverList = ref([])
+let serverList = reactive({})
 // 状态标识：表单弹窗显示
 const formDialogVisible = ref(false)
 // 表单校验ref
 const ruleFormRef = ref()
 // 状态标识：项目下拉列表加载中
 const loadingProject = ref(false)
-// 项目下拉列表可选项 { id: 'xyz1', name: '项目1', version: 9, shared: 1}
+// 项目下拉列表可选项 { pid: 'xyz1', name: '项目1', axure_version: 9, shared: 1}
 const projectOptions = ref([])
 // 表单字段
 const ruleForm = reactive({
@@ -55,15 +55,16 @@ let uploadCount = 0
 // 项目链接
 const remoteProjectLink = ref('')
 
-// 请求拦截器中携带token进行请求
+// 请求拦截器：携带token进行请求
 axios.interceptors.request.use(config => {
   config.headers.Authorization = currentServer.token ? `Bearer ${currentServer.token}` : null
   return config
 })
 
+// 返回拦截器：认证失败，删除token
 axios.interceptors.response.use(
   res => {
-    return res.data
+    return res
   }, error => {
     if (error.response.status === 401) {
       // 认证失败，清除登录状态
@@ -103,16 +104,9 @@ onBeforeMount(async () => {
   // 授权登录后回调原型地址，从url中获取授权的token
   const matchToken = document.location.href.match(/[?&]pmt_token=([^#&]{10,255})/)
   if (matchToken) {
-    currentServer.token = matchToken[1]
-
     const matchServer = document.location.href.match(/[?&]pmt_server=([^#&]{10,255})/)
-    if (matchServer && matchServer[1] !== defaultServer.addr) {
-      currentServer.addr = matchServer[1]
-    } else {
-      currentServer.addr = defaultServer.addr
-    }
 
-    await setTokenStorage(currentServer.addr, currentServer.token)
+    await setTokenStorage(matchServer ? matchServer[1] : defaultServer, matchToken[1])
 
     ElMessage({
       message: '授权成功',
@@ -153,13 +147,12 @@ function getTokensStorage() {
   * 从storage 获取全部服务器token
   */
   chrome.storage.sync.get(['tokens'], (result) => {
-    if (result.tokens) {
-      serverList.value = result.tokens
-      console.log('getTokensStorage result.tokens ->', result.tokens)
-      console.log('serverList.value ->', serverList.value)
+    if (JSON.stringify(result.tokens) === '{}') {
+      serverList[defaultServer] = ''
     } else {
-      serverList.value.push(defaultServer)
+      serverList = reactive(result.tokens)
     }
+    console.log('getTokensStorage serverList ->', serverList)
   })
 }
 
@@ -168,28 +161,22 @@ async function setTokenStorage(server = null, token = null) {
   * 将服务器token 保存到storage
   */
   if (server) {
-    let s = serverList.value.find(ele => ele['addr'] === server)
-    if (s) {
-      s.token = token
-    } else {
-      serverList.value.push({ addr: server, token: token })
-    }
+    serverList[server] = token
   }
 
-  await chrome.storage.sync.set({ tokens: serverList.value })
+  await chrome.storage.sync.set({ tokens: serverList })
 }
 
 
 function onServerUrlChanged() {
   /*
-  * [服务器地址]字段失去焦点：更新登录状态
+  * [服务器地址]字段值改变
   */
-  ruleFormRef.value.validate((valid, fields) => {
-    if (valid || !fields.serverUrl) {
+  console.log(serverList)
+  ruleFormRef.value.validate((valid) => {
+    if (valid) {
       currentServer.addr = ruleForm.serverUrl
-
-      const server = serverList.value.find(ele => ele['addr'] === ruleForm.serverUrl)
-      currentServer.token = server ? server['token'] : ''
+      currentServer.token = serverList[ruleForm.serverUrl]
     }
   })
 }
@@ -201,7 +188,7 @@ function getRemoteProjects(query) {
   */
 
   loadingProject.value = true
-  axios.get(`${currentServer['addr']}/api/project/list?query=${query}`).then(res => {
+  axios.get(`${currentServer.addr}/api/project/list?query=${query}`).then(res => {
     projectOptions.value = res.data
     loadingProject.value = false
   }).catch(e => {
@@ -226,10 +213,9 @@ function onAddProjectConfirm() {
     return
   }
 
-  const formData = new FormData()
-  formData.append('name', addingProjectName.value)
+  const data = {name: addingProjectName.value, axure_version: docInfo.axureVersion}
 
-  axios.post(`${currentServer['addr']}/api/project/create`, formData).then(res => {
+  axios.post(`${currentServer.addr}/api/project/create`, data).then(res => {
     projectOptions.value.push(res.data)
     ruleForm.project = res.data
     clearAddingState()
@@ -256,7 +242,7 @@ async function goAuth() {
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
-      window.location.href = `${currentServer['addr']}/oauth?redirect=${window.location.origin}${window.location.pathname}`
+      window.location.href = `${currentServer.addr}/oauth?redirect=${window.location.origin}${window.location.pathname}`
     }
   })
 }
@@ -264,18 +250,10 @@ async function goAuth() {
 function cancelAuth() {
   /*
   * 清除当前服务器登录状态
+  * TODO 从列表删除服务器地址
   */
-  // if (ruleForm.serverUrl === defaultServer.addr) {
-  //   serverTokens.value[defaultServer] = ''
-  //   currentToken.value = ''
-  //   currentServerAuthed.value = false
-  // } else if (ruleForm.serverUrl) {
-  //   serverTokens.value[ruleForm.serverUrl] = ''
-  //   currentToken.value = ''
-  //   customServerAuthed.value = false
-  //   // 从已授权的服务器列表中删除
-  //   serverList.value = serverList.value.filter(item => item['addr'] !== ruleForm.serverUrl)
-  // }
+  currentServer.token = ''
+  serverList[ruleForm.serverUrl] = ''
 
   setTokenStorage()
 }
@@ -398,14 +376,14 @@ async function doUpload(formData) {
   * 执行上传
   */
   // 项目ID
-  formData.append('project_id', ruleForm.project.id)
+  formData.append('project_id', ruleForm.project.pid)
   // axure 版本
   formData.append('axure_version', docInfo.axureVersion)
   // 文档分支
   formData.append('branch', currentBranch)
 
   try {
-    await axios.post(currentServer['addr'] + '/api/project/sync/upload', formData)
+    await axios.post(`${currentServer.addr}/api/project/sync/upload`, formData)
     // 更新进度条
     updateProgress()
   } catch (e) {
@@ -419,8 +397,8 @@ async function doSyncSucceed() {
   */
 
   try {
-    await axios.post(`${currentServer['addr']}/api/project/sync/success`, {
-      'project_id': ruleForm.project.id,
+    await axios.post(`${currentServer.addr}/api/project/sync/success`, {
+      'project_id': ruleForm.project.pid,
       'branch': currentBranch,
       'axure_version': docInfo.axureVersion,
     })
@@ -433,8 +411,8 @@ function doRollbackBranch() {
   /*
   * 回滚文档版本
   */
-  axios.post(`${currentServer['addr']}/api/project/sync/rollback`, {
-    'project_id': ruleForm.project.id,
+  axios.post(`${currentServer.addr}/api/project/sync/rollback`, {
+    'project_id': ruleForm.project.pid,
     'branch': currentBranch,
   }).then(response => {
     console.info('doRollbackBranch success! ->', response)
@@ -478,7 +456,7 @@ function onSyncSuccess() {
   * 项目同步完成
   */
   // 更新项目远程地址
-  remoteProjectLink.value = `${currentServer['addr']}/upload/${ruleForm.project.id}/start.html`
+  remoteProjectLink.value = `${currentServer.addr}/upload/${ruleForm.project.pid}/start.html`
 
   doSyncSucceed()
 
@@ -598,14 +576,14 @@ function injectIcon() {
             @change="onServerUrlChanged"
           >
             <el-option
-              v-for="item in serverList"
-              :key="item.addr"
-              :label="item.addr"
-              :value="item.addr"
+              v-for="(value, key, index) in serverList"
+              :key="key"
+              :label="key"
+              :value="key"
             />
           </el-select>
         </el-form-item>
-        <el-form-item v-if="currentServer && !currentServer.token" label-width="140px">
+        <el-form-item v-if="!currentServer.token" label-width="140px">
           <el-button type="primary" @click="goAuth">去授权</el-button>
         </el-form-item>
         <el-form-item v-else label="项目" label-width="140px" prop="project">
@@ -618,19 +596,19 @@ function injectIcon() {
             remote-show-suffix
             :remote-method="getRemoteProjects"
             :loading="loadingProject"
-            value-key="id"
+            value-key="pid"
           >
             <el-option
               v-for="project in projectOptions"
-              :key="project.id"
+              :key="project.pid"
               :label="project.name"
               :value="project"
-              :disabled="project.version && project.version !== docInfo.axureVersion"
+              :disabled="project.axure_version && project.axure_version !== docInfo.axureVersion"
             >
               <span style="float: left">{{ project.name }}</span>
-              <span v-if="project.version && project.version !== docInfo.axureVersion"
+              <span v-if="project.axure_version && project.axure_version !== docInfo.axureVersion"
                     style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
-              RP {{ project.version }}
+              RP {{ project.axure_version }}
               </span>
             </el-option>
             <template #footer>
@@ -653,7 +631,7 @@ function injectIcon() {
         </el-form-item>
 
       </el-form>
-      <template #footer v-if="currentServer && currentServer.token">
+      <template #footer v-if="currentServer.token">
         <div class="dialog-footer">
           <el-button type="danger" @click="cancelAuth">取消授权</el-button>
           <el-button @click="formDialogVisible = false">取消</el-button>
