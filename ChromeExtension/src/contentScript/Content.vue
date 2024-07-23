@@ -30,10 +30,10 @@ const formObj = reactive({
   token: '',
   project: {},
 })
-// 状态标识：添加项目
-const isAddingProject = ref(false)
-// 添加的项目名称
-const addingProjectName = ref('')
+// 状态标识：添加项目/服务器
+const isAdding = ref(false)
+// 添加的项目名称/服务器地址
+const addingText = ref('')
 
 // 状态标识：同步中弹窗显示
 const syncDialogVisible = ref(false)
@@ -201,7 +201,7 @@ function onAddProjectConfirm() {
   /*
   * 确认添加项目，调接口创建、返回项目
   */
-  if (!addingProjectName.value) {
+  if (!addingText.value) {
     ElMessage({
       message: '项目名称不能为空',
       type: 'error',
@@ -209,7 +209,7 @@ function onAddProjectConfirm() {
     return
   }
 
-  const data = { name: addingProjectName.value, axure_version: docInfo.axureVersion }
+  const data = { name: addingText.value, axure_version: docInfo.axureVersion }
 
   axios.post(`${formObj.server}/api/project/create`, data).then(res => {
     projectList.value.push(res.data)
@@ -224,12 +224,40 @@ function onAddProjectConfirm() {
   })
 }
 
+function onAddServerConfirm() {
+  /*
+  * 确认添加服务器，调接口创建、返回项目
+  */
+  const _match = addingText.value.match(/^(https?:\/\/\S+(\b|$))/gi)
+
+  if (!_match) {
+    ElMessage({
+      message: '请输入有效的服务器地址',
+      type: 'error',
+    })
+    return
+  }
+
+  if (serverList[addingText.value] === undefined) {
+    serverList[addingText.value] = ''
+    formObj.server = addingText.value
+    formObj.token = ''
+    formObj.project = {}
+    setTokenStorage()
+  } else {
+    ElMessage({
+      message: '服务器已存在',
+      type: 'error',
+    })
+  }
+}
+
 function clearAddingState() {
   /*
   * 取消添加项目
   */
-  addingProjectName.value = ''
-  isAddingProject.value = false
+  addingText.value = ''
+  isAdding.value = false
 }
 
 async function goAuth() {
@@ -243,14 +271,23 @@ async function goAuth() {
   })
 }
 
-function cancelAuth() {
+async function cancelAuth() {
   /*
   * 清除当前服务器登录状态
   */
-  formObj.token = ''
-  serverList[formObj.server] = ''
+  await ElMessageBox.confirm(`确定要取消${formObj.server}的授权码？`, '取消授权', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'error',
+    callback: (action) => {
+      if (action === 'confirm') {
+        formObj.token = ''
+        serverList[formObj.server] = ''
 
-  setTokenStorage()
+        setTokenStorage()
+      }
+    },
+  })
 }
 
 function deleteServer() {
@@ -578,7 +615,6 @@ function injectIcon() {
             v-model="formObj.server"
             filterable
             allow-create
-            clearable
             default-first-option
             :reserve-keyword="true"
             :validate-event="false"
@@ -591,6 +627,20 @@ function injectIcon() {
               :label="key"
               :value="key"
             />
+            <template #footer>
+              <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true">新增服务器</el-button>
+              <template v-else>
+                <el-input
+                  v-model="addingText"
+                  class="option-input"
+                  placeholder="请输入项目名称"
+                  size="small"
+                  style="margin-bottom: 5px;"
+                />
+                <el-button type="primary" size="small" @click="onAddServerConfirm">确认</el-button>
+                <el-button size="small" @click="clearAddingState">取消</el-button>
+              </template>
+            </template>
           </el-select>
         </el-form-item>
         <el-form-item v-if="!formObj.token" label-width="140px">
@@ -626,12 +676,12 @@ function injectIcon() {
               </span>
             </el-option>
             <template #footer>
-              <el-button v-if="!isAddingProject" text bg size="small"
-                         @click="isAddingProject = true;addingProjectName=docInfo.docTitle">新增项目
+              <el-button v-if="!isAdding" text bg size="small"
+                         @click="isAdding = true;addingText=docInfo.docTitle">新增项目
               </el-button>
               <template v-else>
                 <el-input
-                  v-model="addingProjectName"
+                  v-model="addingText"
                   class="option-input"
                   placeholder="请输入项目名称"
                   size="small"
@@ -647,7 +697,7 @@ function injectIcon() {
       </el-form>
       <template #footer v-if="formObj.token">
         <div class="dialog-footer">
-          <el-button type="danger" @click="cancelAuth">取消授权</el-button>
+          <el-link style="margin-right: 10px;" @click="cancelAuth">取消授权</el-link>
           <el-button @click="formDialogVisible = false">取消</el-button>
           <el-button type="primary" @click="onStartSync">同步</el-button>
         </div>
