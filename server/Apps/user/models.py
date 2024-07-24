@@ -13,6 +13,7 @@ class UserModel(Model):
 
     class Meta:
         table = "users"
+        table_description = "用户表"
         ordering = ["-modified_at"]
 
     def __str__(self):
