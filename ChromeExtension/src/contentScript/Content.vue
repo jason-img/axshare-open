@@ -341,6 +341,7 @@ async function onStartSync() {
       // 再循环全部页面
       for (let node of pageNodes) {
         if (stopSyncFlag) {
+          doRollbackBranch()
           break
         }
         // 页面包含 files/页面名称/data.js、styles.css，html 3部分
@@ -394,6 +395,7 @@ async function collectImages(pageDom) {
   // 遍历，去重src
   for (let node of imgNodes) {
     if (stopSyncFlag) {
+      doRollbackBranch()
       break
     }
     const imgSrc = node.getAttribute('src')
