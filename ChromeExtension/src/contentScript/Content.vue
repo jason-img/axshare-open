@@ -626,7 +626,12 @@ function injectIcon() {
               :key="key"
               :label="key"
               :value="key"
-            />
+            >
+              <span style="float: left">{{ key }}</span>
+              <span v-if="!serverList[key]"
+                    style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
+                未授权</span>
+            </el-option>
             <template #footer>
               <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true">新增服务器</el-button>
               <template v-else>
