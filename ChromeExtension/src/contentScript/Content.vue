@@ -346,9 +346,9 @@ async function onStartSync() {
         // 页面包含 files/页面名称/data.js、styles.css，html 3部分
         const nodeName = node.getAttribute('nodeurl').split('.')[0]
         const nodeFiles = [
-          [node.getAttribute('nodeurl')],  // 标识为页面，需要读取images
-          [`files/${nodeName}/data.js`],
-          [`files/${nodeName}/styles.css`],
+          node.getAttribute('nodeurl'),  // 标识为页面，需要读取images
+          `files/${nodeName}/data.js`,
+          `files/${nodeName}/styles.css`,
         ]
         // 上传页面3 部分
         await uploadFiles(nodeFiles)
@@ -362,7 +362,7 @@ async function onStartSync() {
         if (pageResource.length === 0) {
           // 没有引用文件，直接更新进度条
           updateProgress()
-          break
+          continue
         }
         // 上传页面引用的全部图片
         await uploadFiles(pageResource)
