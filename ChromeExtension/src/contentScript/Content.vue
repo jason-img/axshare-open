@@ -1,5 +1,5 @@
 <script setup lang="js">
-import { onMounted, ref, reactive, onBeforeMount } from 'vue'
+import { onBeforeMount, onMounted, reactive, ref } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import axios from 'axios'
 import { CopyDocument } from '@element-plus/icons-vue'
@@ -404,7 +404,20 @@ async function collectImages(pageDom) {
     }
   }
 
+  const checkbox_status = getElementByXpath('/html/body/div/label/img', pageDom)
+  console.log('checkbox_status ->', checkbox_status)
+  if (checkbox_status && checkbox_status.length > 0) {
+    for (let node of checkbox_status) {
+      console.log('src ->', node.getAttribute('src'))
+    }
+  }
+
   return uniqueImages
+}
+
+//封装xpath
+function getElementByXpath(xpath, dom = document) {
+  return dom.evaluate(xpath, dom).iterateNext()
 }
 
 
@@ -557,14 +570,6 @@ function updateProgress() {
     onSyncSuccess()
     syncPercentage.value = 100
   }
-}
-
-function copyText(text) {
-  /*
-  * 复制文本或Element 到剪切板
-  */
-  clipboard.copy(text)
-  ElMessage.success('已复制到剪贴板！')
 }
 
 function onIconClicked() {
@@ -725,7 +730,7 @@ function injectIcon() {
       <template v-if="syncPercentage === 100">
         <el-text class="success-tips" v-if="formObj.project && formObj.project.shared">同步成功，地址：
           <a :href="remoteProjectLink">{{ remoteProjectLink }}</a>
-          <a class="copy-icon" @click="copyText(remoteProjectLink)">
+          <a class="copy-icon" @click="clipboard.copy(remoteProjectLink);ElMessage.success('已复制到剪贴板！')">
             <el-icon>
               <CopyDocument />
             </el-icon>
