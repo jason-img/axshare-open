@@ -355,7 +355,7 @@ async function onStartSync() {
         await uploadFiles(nodeFiles)
 
         // 再获取文件Dom
-        const domData = await readUrlData(nodeFiles[0], 'document')
+        const domData = await readFileData(nodeFiles[0], 'document')
 
         // 获取Dom引用的全部图片
         const pageResource = await collectImages(domData)
@@ -373,7 +373,7 @@ async function onStartSync() {
 }
 
 
-async function readUrlData(filepath, resType = 'blob') {
+async function readFileData(filepath, resType = 'blob') {
   /*
   * 获取文件数据
   */
@@ -404,20 +404,36 @@ async function collectImages(pageDom) {
     }
   }
 
-  const checkbox_status = getElementByXpath('/html/body/div/label/img', pageDom)
-  console.log('checkbox_status ->', checkbox_status)
-  if (checkbox_status && checkbox_status.length > 0) {
-    for (let node of checkbox_status) {
-      console.log('src ->', node.getAttribute('src'))
+  // checkbox 另外两个状态的图片
+  let xpathResult = getElementByXpath('//div[contains(@class, "checkbox")]', pageDom)
+  let node = null
+  while ((node = xpathResult.iterateNext())) {
+    if (!node) {
+      break
+    }
+
+    const nodeId = node.getAttribute('id')
+    const pathList = node.getElementsByTagName('img')[0].getAttribute('src').split('/')
+    const srcBase = pathList.slice(0, pathList.length - 1).join('/')
+    const srcList = [
+      `${srcBase}/${nodeId}.svg`,
+      `${srcBase}/${nodeId}_selected.svg`,
+      `${srcBase}/${nodeId}_disabled.svg`,
+    ]
+    for (let src of srcList) {
+      if (!uniqueImages.includes(src)) {
+        console.log('add src ->', src)
+        uniqueImages.push(src)
+      }
     }
   }
 
   return uniqueImages
 }
 
-//封装xpath
+// 封装xpath
 function getElementByXpath(xpath, dom = document) {
-  return dom.evaluate(xpath, dom).iterateNext()
+  return dom.evaluate(xpath, dom)
 }
 
 
@@ -425,7 +441,7 @@ async function uploadFiles(files) {
   const _formData = new FormData()
   let count = 0
   for (let file of files) {
-    let data = await readUrlData(file)
+    let data = await readFileData(file)
     _formData.append('files', data, file)
     count += 1
   }

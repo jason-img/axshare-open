@@ -26,8 +26,8 @@ function getDocInfo() {
           window.postMessage(
             {
               type: 'setDocInfo', message: {
-                axureVersion: window.RP_VERSION,
-                docTitle: window.PREVIEW_INFO.fileName,
+                axureVersion: window.RP_VERSION ? window.RP_VERSION: null,
+                docTitle: window.PREVIEW_INFO ? window.PREVIEW_INFO.fileName: null,
               },
             }, '*')
         },
