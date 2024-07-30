@@ -419,6 +419,7 @@ async function collectImages(pageDom) {
       `${srcBase}/${nodeId}.svg`,
       `${srcBase}/${nodeId}_selected.svg`,
       `${srcBase}/${nodeId}_disabled.svg`,
+	  `${srcBase}/${nodeId}_selected.disabled.svg`
     ]
     for (let src of srcList) {
       if (!uniqueImages.includes(src)) {
