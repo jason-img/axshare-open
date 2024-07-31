@@ -23,11 +23,19 @@ function getDocInfo() {
         target: { tabId: tabs[0].id },
         func: () => {
           // 发送消息回 content script，这里可以访问页面的全局变量
+
+          // RP 8 没有定义RP_VERSION 变量
+          let rp_version = window.RP_VERSION ? window.RP_VERSION : 8
+          // RP 10 axplayer.js 的 RP_VERSION 也是9，所以增加RP 9特有的三个变量以判断
+          if (rp_version === 9 && (!window.PAGE_ID_NAME && !window.PAGE_URL_NAME && !window.SITEMAP_COLLAPSE_VAR_NAME)) {
+            rp_version = 10
+          }
+
           window.postMessage(
             {
               type: 'setDocInfo', message: {
-                axureVersion: window.RP_VERSION ? window.RP_VERSION: null,
-                docTitle: window.PREVIEW_INFO ? window.PREVIEW_INFO.fileName: null,
+                axureVersion: rp_version,
+                docTitle: window.PREVIEW_INFO ? window.PREVIEW_INFO.fileName : null,
               },
             }, '*')
         },
