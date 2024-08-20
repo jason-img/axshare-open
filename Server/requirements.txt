@@ -1,0 +1,9 @@
+fastapi==0.112.1
+loguru==0.7.2
+passlib==1.7.4
+pydantic==2.8.2
+PyJWT==2.8.0
+PyJWT==2.9.0
+starlette==0.38.2
+tortoise==0.1.1
+uvicorn==0.30.6
