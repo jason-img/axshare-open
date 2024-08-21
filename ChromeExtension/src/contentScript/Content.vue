@@ -13,7 +13,7 @@ let docInfo = {
 // 本地start 文件所在路径
 let localUrl = '/'
 // 默认服务器地址
-const defaultServer = 'http://localhost:5173'  // 'https://axshare.pmtoolkit.org'
+const defaultServer = 'https://ax.pmtoolkit.org'
 // 服务器字典 {addr: token}
 let serverList = reactive({})
 // 状态标识：表单弹窗显示
@@ -105,9 +105,7 @@ onBeforeMount(async () => {
     const serverAddr = matchServer ? matchServer[1] : defaultServer
 
     const { tokens } = await chrome.storage.sync.get(['tokens'])
-    if (!tokens || JSON.stringify(tokens) === '{}') {
-      serverList[defaultServer] = ''
-    } else {
+    if (tokens && JSON.stringify(tokens) !== '{}') {
       serverList = reactive(tokens)
     }
     serverList[serverAddr] = matchToken[1]
@@ -124,13 +122,16 @@ onBeforeMount(async () => {
   }
 
   chrome.storage.sync.get(['tokens'], ({ tokens }) => {
-    if (!tokens || JSON.stringify(tokens) === '{}') {
-      serverList[defaultServer] = ''
-    } else {
+    if (tokens && JSON.stringify(tokens) !== '{}') {
       serverList = reactive(tokens)
     }
-    formObj.server = defaultServer
-    formObj.token = serverList[defaultServer]
+
+    const _map = new Map(Object.entries(serverList))
+    const _server = _map.keys().next().value
+    if (_server) {
+      formObj.server = _server
+      formObj.token = _map.get(_server)
+    }
   })
 })
 
@@ -320,8 +321,9 @@ async function onStartSync() {
       uploadCount = 0
       syncPercentage.value = 0
       stopSyncFlag = false
-      // 以当前时间戳（毫秒）作为版本分支
-      currentBranch = new Date().getTime()
+      // 获取branch
+      currentBranch = await doSyncGetStart()
+      console.log('currentBranch ->', currentBranch)
 
       // 基础文件路径
       const baseFiles = [
@@ -428,211 +430,227 @@ async function collectImages(pageDom) {
     if (docInfo.axureVersion === 10) {
       srcList.push(`${srcBase}/${nodeId}_selected.disabled.svg`)
     }
-      for (let src of srcList) {
-        if (!uniqueImages.includes(src)) {
-          // console.log('add src ->', src)
-          uniqueImages.push(src)
-        }
+    for (let src of srcList) {
+      if (!uniqueImages.includes(src)) {
+        // console.log('add src ->', src)
+        uniqueImages.push(src)
       }
     }
-
-    return uniqueImages
   }
+
+  return uniqueImages
+}
 
 // 封装xpath
-  function getElementsByXpath(xpath, dom = document) {
-    return dom.evaluate(xpath, dom)
-  }
+function getElementsByXpath(xpath, dom = document) {
+  return dom.evaluate(xpath, dom)
+}
 
 
-  async function uploadFiles(files) {
-    const _formData = new FormData()
-    let count = 0
-    for (let file of files) {
-      let data = await readFileData(file)
-      if (!data) {
-        continue
-      }
-      _formData.append('files', data, file)
-      count += 1
+async function uploadFiles(files) {
+  const _formData = new FormData()
+  let count = 0
+  for (let file of files) {
+    let data = await readFileData(file)
+    if (!data) {
+      continue
     }
-    if (count > 0) {
-      await doUpload(_formData)
-    }
+    _formData.append('files', data, file)
+    count += 1
   }
-
-
-  async function doUpload(_formData) {
-    /*
-    * 执行上传
-    */
-    // 项目ID
-    _formData.append('project_id', formObj.project['pid'])
-    // axure 版本
-    _formData.append('axure_version', docInfo.axureVersion)
-    // 文档分支
-    _formData.append('branch', currentBranch)
-
-    try {
-      await axios.post(`${formObj.server}/api/project/sync/upload`, _formData)
-      // 更新进度条
-      updateProgress()
-    } catch (e) {
-      await onSyncError(e)
-    }
+  if (count > 0) {
+    await doUpload(_formData)
   }
+}
 
-  async function doSyncSucceed() {
-    /*
-    * 通知服务端上传完成
-    */
 
-    try {
-      await axios.post(`${formObj.server}/api/project/sync/success`, {
-        'project_id': formObj.project['pid'],
-        'branch': currentBranch,
-        'axure_version': docInfo.axureVersion,
-      })
-    } catch (e) {
-      await onSyncError(e)
-    }
+async function doUpload(_formData) {
+  /*
+  * 执行上传
+  */
+  // 项目ID
+  _formData.append('project_id', formObj.project['pid'])
+  // axure 版本
+  _formData.append('axure_version', docInfo.axureVersion)
+  // 文档分支
+  _formData.append('branch', currentBranch)
+
+  try {
+    await axios.post(`${formObj.server}/api/project/sync/upload`, _formData)
+    // 更新进度条
+    updateProgress()
+  } catch (e) {
+    await onSyncError(e)
   }
+}
 
-  function doRollbackBranch() {
-    /*
-    * 回滚文档版本
-    */
-    axios.post(`${formObj.server}/api/project/sync/rollback`, {
+async function doSyncGetStart() {
+  /*
+  * 开始上传，获取branch
+  */
+  try {
+    const res = await axios.post(`${formObj.server}/api/project/sync/get_start`, {
+      'project_id': formObj.project['pid'],
+      'axure_version': docInfo.axureVersion,
+    })
+
+    return res.data.branch
+  } catch (e) {
+    await onSyncError(e)
+  }
+}
+
+async function doSyncSucceed() {
+  /*
+  * 通知服务端上传完成
+  */
+
+  try {
+    await axios.post(`${formObj.server}/api/project/sync/success`, {
       'project_id': formObj.project['pid'],
       'branch': currentBranch,
-    }).then(response => {
-      console.info('doRollbackBranch success! ->', response)
-    }).catch(e => {
-      console.info('doRollbackBranch failed! ->', e)
+      'axure_version': docInfo.axureVersion,
     })
+  } catch (e) {
+    await onSyncError(e)
+  }
+}
+
+function doRollbackBranch() {
+  /*
+  * 回滚文档版本
+  */
+  axios.post(`${formObj.server}/api/project/sync/rollback`, {
+    'project_id': formObj.project['pid'],
+    'branch': currentBranch,
+  }).then(response => {
+    console.info('doRollbackBranch success! ->', response)
+  }).catch(e => {
+    console.info('doRollbackBranch failed! ->', e)
+  })
+}
+
+async function onSyncError(e) {
+  stopSyncFlag = true
+
+  await ElMessageBox.confirm(`${e}，已停止同步`, '错误', {
+    confirmButtonText: '重试',
+    cancelButtonText: '取消',
+    type: 'error',
+    callback: (action) => {
+      doRollbackBranch()
+      if (action === 'confirm') {
+        onStartSync()
+      } else {
+        onSyncCanceled()
+      }
+    },
+  })
+}
+
+
+function onSyncCanceled() {
+  /*
+  * 取消正在进行中的同步
+  */
+  syncPercentage.value = 0
+  syncDialogVisible.value = false
+  formDialogVisible.value = true
+  stopSyncFlag = true
+}
+
+
+function onSyncSuccess() {
+  /*
+  * 项目同步完成
+  */
+  // 更新项目远程地址
+  remoteProjectLink.value = `${formObj.server}/share/${formObj.project['pid']}/start.html`
+
+  doSyncSucceed()
+
+  // 显示浏览器 Notification
+  const title = '原型同步成功'
+  const options = {
+    body: `【${formObj.project.name}】已同步成功，点击查看>`, // 字符串，通知的主体内容
   }
 
-  async function onSyncError(e) {
-    stopSyncFlag = true
-
-    await ElMessageBox.confirm(`${e}，已停止同步`, '错误', {
-      confirmButtonText: '重试',
-      cancelButtonText: '取消',
-      type: 'error',
-      callback: (action) => {
-        doRollbackBranch()
-        if (action === 'confirm') {
-          onStartSync()
-        } else {
-          onSyncCanceled()
-        }
-      },
+  // 检查用户曾经是否同意接受通知
+  if (Notification.permission === 'granted') {
+    showNotification(title, options)
+  } else if (Notification.permission === 'default') {
+    // 用户还未选择，可以询问用户是否同意发送通知
+    Notification.requestPermission().then(permission => {
+      if (permission === 'granted') {
+        showNotification(title, options)
+      } else if (permission === 'default') {
+        console.warn('用户关闭授权 未刷新页面之前 可以再次请求授权')
+      } else {
+        // denied
+        console.log('用户拒绝授权 不能显示通知')
+      }
     })
+  } else {
+    // denied 用户拒绝
+    console.log('用户曾经拒绝显示通知')
+  }
+}
+
+function showNotification(title, options) {
+  /*
+  * 显示浏览器 Notification
+  */
+  const notification = new Notification(title, options) // 显示通知
+  notification.onclick = () => {
+    window.open(remoteProjectLink.value, '_blank')
+  }
+}
+
+function updateProgress() {
+  /*
+  * 更新进度条
+  */
+  uploadCount++
+  if (uploadCount < totalFileCount) {
+    syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
+  } else {
+    onSyncSuccess()
+    syncPercentage.value = 100
+  }
+}
+
+function onIconClicked() {
+  /*
+  * 点击Icon 图标，显示同步弹窗
+  */
+  formDialogVisible.value = true
+}
+
+function injectIcon() {
+  /*
+  * 向页面插入Icon 按钮，点击后显示同步窗口
+  */
+  let ul = document.getElementById('inspectControlFrameHeader')
+  if (ul === null) {
+    console.info('inspectControlFrameHeader is null')
+    return
   }
 
-
-  function onSyncCanceled() {
-    /*
-    * 取消正在进行中的同步
-    */
-    syncPercentage.value = 0
-    syncDialogVisible.value = false
-    formDialogVisible.value = true
-    stopSyncFlag = true
-  }
-
-
-  function onSyncSuccess() {
-    /*
-    * 项目同步完成
-    */
-    // 更新项目远程地址
-    remoteProjectLink.value = `${formObj.server}/upload/${formObj.project['pid']}/start.html`
-
-    doSyncSucceed()
-
-    // 显示浏览器 Notification
-    const title = '原型同步成功'
-    const options = {
-      body: `【${formObj.project.name}】已同步成功，点击查看>`, // 字符串，通知的主体内容
-    }
-
-    // 检查用户曾经是否同意接受通知
-    if (Notification.permission === 'granted') {
-      showNotification(title, options)
-    } else if (Notification.permission === 'default') {
-      // 用户还未选择，可以询问用户是否同意发送通知
-      Notification.requestPermission().then(permission => {
-        if (permission === 'granted') {
-          showNotification(title, options)
-        } else if (permission === 'default') {
-          console.warn('用户关闭授权 未刷新页面之前 可以再次请求授权')
-        } else {
-          // denied
-          console.log('用户拒绝授权 不能显示通知')
-        }
-      })
-    } else {
-      // denied 用户拒绝
-      console.log('用户曾经拒绝显示通知')
-    }
-  }
-
-  function showNotification(title, options) {
-    /*
-    * 显示浏览器 Notification
-    */
-    const notification = new Notification(title, options) // 显示通知
-    notification.onclick = () => {
-      window.open(remoteProjectLink.value, '_blank')
-    }
-  }
-
-  function updateProgress() {
-    /*
-    * 更新进度条
-    */
-    uploadCount++
-    if (uploadCount < totalFileCount) {
-      syncPercentage.value = Math.round(uploadCount / totalFileCount * 100 * 100) / 100
-    } else {
-      onSyncSuccess()
-      syncPercentage.value = 100
-    }
-  }
-
-  function onIconClicked() {
-    /*
-    * 点击Icon 图标，显示同步弹窗
-    */
-    formDialogVisible.value = true
-  }
-
-  function injectIcon() {
-    /*
-    * 向页面插入Icon 按钮，点击后显示同步窗口
-    */
-    let ul = document.getElementById('inspectControlFrameHeader')
-    if (ul === null) {
-      console.info('inspectControlFrameHeader is null')
-      return
-    }
-
-    let li = document.createElement('li')
-    li.id = 'pmtoolkit-icon-li'
-    li.style.cssText = 'font-size: 20px;'
-    li.innerHTML = `<a id="pmtoolkit-icon" title="同步原型 - pmtoolkit.org"><span>
+  let li = document.createElement('li')
+  li.id = 'pmtoolkit-icon-li'
+  li.style.cssText = 'font-size: 20px;'
+  li.innerHTML = `<a id="pmtoolkit-icon" title="同步原型 - pmtoolkit.org"><span>
     <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
         <path d="M108.544 108.544h808.96v808.96H108.544z" fill="#FFEA00"></path>
         <path d="M516.096 438.272c0-81.92-59.392-108.544-137.216-108.544h-122.88v376.832h59.392V552.96h61.44l86.016 151.552h67.584l-92.16-159.744c47.104-14.336 77.824-49.152 77.824-106.496z m-143.36 67.584h-57.344v-129.024h57.344c55.296 0 83.968 16.384 83.968 61.44s-28.672 67.584-83.968 67.584zM942.08 0H81.92C36.864 0 0 36.864 0 81.92v860.16c0 45.056 36.864 81.92 81.92 81.92h860.16c45.056 0 81.92-36.864 81.92-81.92V81.92c0-45.056-36.864-81.92-81.92-81.92z m20.48 921.6c0 22.528-18.432 40.96-40.96 40.96H102.4c-22.528 0-40.96-18.432-40.96-40.96V102.4c0-22.528 18.432-40.96 40.96-40.96h819.2c22.528 0 40.96 18.432 40.96 40.96v819.2zM706.56 329.728h-114.688v376.832h59.392v-143.36h57.344c81.92 0 141.312-38.912 141.312-120.832 0-83.968-59.392-112.64-143.36-112.64z m-4.096 186.368h-51.2v-139.264h49.152c59.392 0 92.16 16.384 92.16 65.536-2.048 49.152-30.72 73.728-90.112 73.728z" fill=""></path>
     </svg>
 </span></a>`
 
-    ul.appendChild(li)
+  ul.appendChild(li)
 
-    let icon = document.getElementById('pmtoolkit-icon')
-    icon.addEventListener('click', onIconClicked)
-  }
+  let icon = document.getElementById('pmtoolkit-icon')
+  icon.addEventListener('click', onIconClicked)
+}
 </script>
 
 <template>
@@ -686,7 +704,7 @@ async function collectImages(pageDom) {
         </el-form-item>
         <el-form-item v-if="!formObj.token" label-width="140px">
           <el-button type="primary" @click="goAuth">去授权</el-button>
-          <el-link v-if="formObj.server !== defaultServer" style="margin-left:5px"
+          <el-link style="margin-left:5px"
                    @click="deleteServer">删除服务器
           </el-link>
         </el-form-item>

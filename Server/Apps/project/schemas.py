@@ -9,4 +9,4 @@ class GetProjectRes(BaseModel):
     axure_version: int | None
     shared: ShareStatus = 0
     share_code: str | None
-    current_branch: int | None
+    branch: int | None
