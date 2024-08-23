@@ -410,8 +410,8 @@ async function collectImages(pageDom) {
     }
   }
 
-  // checkbox 另外两个状态的图片
-  let xpathResult = getElementsByXpath('//div[contains(@class, "checkbox")]', pageDom)
+  // checkbox、 radio_button另外两个状态的图片
+  let xpathResult = getElementsByXpath('//div[contains(@class, "checkbox") or contains(@class, "radio_button")]', pageDom)
   let node = null
   while ((node = xpathResult.iterateNext())) {
     if (!node) {
