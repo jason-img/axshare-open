@@ -48,7 +48,7 @@ UPLOAD_DIR: str = create_path('upload', BASE_PATH)
 TokenSchema
 """
 # 获取token的连接 fake
-AUTH_URL: str = f'{GLOBAL_PREFIX}/user/login'
+AUTH_URL: str = f'/account/login'
 # Token过期时间（小时）
 ACCESS_TOKEN_EXPIRE_HOURS = 24
 # TokenSchema 加密密钥 openssl rand -hex 32
