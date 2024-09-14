@@ -147,7 +147,7 @@ onMounted(() => {
   window.addEventListener('message', (evt) => {
     if (evt.data.type && evt.data.type === 'setDocInfo') {
       docInfo = evt.data.message
-      // console.log('axureVersion ->', docInfo.axureVersion)
+      console.log('current axureVersion ->', docInfo.axureVersion)
     }
   }, false)
 
