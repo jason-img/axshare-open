@@ -1,6 +1,8 @@
 from fastapi import FastAPI
 
-from Apps.project.apis import router as project_router
+from Apps.project.apis_project import router as project_router
+from Apps.project.apis_sync import router as sync_router
+from Apps.project.apis_version import router as version_router
 from Apps.user.apis import router as user_router
 from config import IS_DEV, GLOBAL_PREFIX
 
@@ -21,3 +23,5 @@ def add_router(app: FastAPI):
 
     app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["Users"])
     app.include_router(project_router, prefix=f"{GLOBAL_PREFIX}/project", tags=["Projects"])
+    app.include_router(version_router, prefix=f"{GLOBAL_PREFIX}/version", tags=["Project versions"])
+    app.include_router(sync_router, prefix=f"{GLOBAL_PREFIX}/sync", tags=["Project sync"])
