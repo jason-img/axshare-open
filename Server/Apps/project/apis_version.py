@@ -1,3 +1,5 @@
+from typing import Annotated
+
 from fastapi import (
     APIRouter,
     Body,
@@ -5,98 +7,90 @@ from fastapi import (
     Depends,
     status
 )
+from tortoise.expressions import Q
 
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
+from Utils.utils import random_str
+from .apis_comm import get_version_by_code
 from .models import ProjectModel, VersionModel
+from .schemas import GetVersionRes
 
 router = APIRouter()
 
 
-@router.get('/list', description='根据项目ID获取版本列表')
+@router.get('/list', response_model=list[GetVersionRes], description='根据项目ID获取版本列表')
 async def version_list(
-        project_id: str,
-        version_code: int | None = None,
-        version_name: int | None = None,
+        project_code: str,
+        version_code: str | None = None,
+        version_name: str | None = None,
+        disabled: bool | None = None,
         current_user: UserModel = Depends(get_current_active_user),
 ):
-    if version_code is not None and version_name is not None:
-        return await VersionModel.filter(
-            owner_id=current_user.uid,
-            pid=project_id,
-            disabled=False,
-            code=version_code,
-            name__icontains=version_name
-        ).all().order_by('-modified_at')
-    if version_code is not None:
-        return await VersionModel.filter(
-            owner_id=current_user.uid,
-            pid=project_id,
-            disabled=False,
-            code=version_code
-        ).all().order_by('-modified_at')
-    elif version_name is not None:
-        return await VersionModel.filter(
-            owner_id=current_user.uid,
-            pid=project_id,
-            disabled=False,
-            name__icontains=version_name
-        ).all().order_by('-modified_at')
-    else:
-        return await VersionModel.filter(
-            owner_id=current_user.uid,
-            pid=project_id,
-            disabled=False
-        ).all().order_by('-modified_at')
+    uid = current_user.uid
+    name_query = f" and name like '%{version_name}%'" if version_name else ""
+    code_query = f" and code like '%{version_code}%'" if version_code else ""
+    disabled_query = ''
+    if disabled is True:
+        disabled_query = ' and disabled=True'
+    elif disabled is False:
+        disabled_query = ' and disabled=False'
+
+    query = f"select * from versions where project_code='{project_code}' and (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$'){name_query}{code_query}{disabled_query};"
+    print(query)
+
+    return await VersionModel.raw(query)
 
 
-@router.get("/detail", description='版本详情')
+@router.get("/detail", response_model=GetVersionRes, description='版本详情')
 async def version_detail(
-        project_id: str,
+        project_code: str,
         version_code: str,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    version = await VersionModel.get(owner_id=current_user.uid, disabled=False, code=version_code, pid=project_id)
-    if not version:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, '版本不存在')
-    return version
+    return await get_version_by_code(current_user, project_code, version_code)
 
 
-@router.post('/create', status_code=status.HTTP_201_CREATED, description='创建项目版本')
+@router.post('/create', response_model=GetVersionRes, status_code=status.HTTP_201_CREATED, description='创建项目版本')
 async def version_create(
-        project_id: str = Body(),
-        version_code: str = Body(),
+        project_code: str = Body(),
+        axure_version: Annotated[int | None, Body()] = None,
+        version_code: Annotated[str | None, Body()] = None,
         version_name: str = Body(),
         current_user: UserModel = Depends(get_current_active_user),
 ):
-    project_obj = await ProjectModel.get(owner_id=current_user.uid, pid=project_id, disabled=False)
+    project_obj = await ProjectModel.get(code=project_code, disabled=False)
     if project_obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, '无效的项目ID')
+    elif current_user.uid != project_obj.owner_id or current_user.uid not in project_obj.teamwork_ids.split(','):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, '无权访问该项目')
 
-    if await VersionModel.exists(pid=project_id, code=version_code, disabled=False):
+    if await VersionModel.exists(project_code=project_code, code=version_code, disabled=False):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '项目编码已存在')
 
     return await VersionModel.create(
-        pid=project_id,
-        code=version_code,
+        project_code=project_code,
+        code=version_code if version_name is not None else random_str(4),
         name=version_name,
         owner_id=current_user.uid,
         shared=project_obj.shared,
         teamwork_ids=project_obj.teamwork_ids,
-        share_code=project_obj.share_code,
-        axure_version=project_obj.axure_version,
-        branch_owner=current_user.uid,
+        share_pwd=project_obj.share_pwd,
+        axure_version=axure_version,
         disabled=False,
         modified_by=current_user.uid,
         created_by=current_user.uid,
     )
 
 
-@router.post('/edit', response_model=dict, description='TODO 编辑项目版本')
+@router.post('/edit', response_model=GetVersionRes, description='TODO 编辑项目版本')
 async def version_edit(
-        project_id: str = Body(),
+        project_code: str = Body(),
         version_code: str = Body(),
         current_user: UserModel = Depends(get_current_active_user),
 ):
+    version_obj = await get_version_by_code(current_user, project_code, version_code)
+
     # TODO
+    # 修改code 需要更新文件路径
     pass

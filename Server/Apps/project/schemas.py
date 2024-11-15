@@ -3,10 +3,25 @@ from .enums import ShareStatus
 
 
 class GetProjectRes(BaseModel):
-    pid: str
+    id: int
+    code: str
     name: str
     owner_id: int
+    teamwork_ids: str
+    shared: ShareStatus = 0
+    share_pwd: str | None
+    disabled: bool
+
+
+class GetVersionRes(BaseModel):
+    id: int
+    code: str
+    name: str
+    project_code: str
+    owner_id: int
+    teamwork_ids: str
     axure_version: int | None
     shared: ShareStatus = 0
-    share_code: str | None
-    branch: int | None
+    share_pwd: str | None
+    lock_code: int | None
+    disabled: bool

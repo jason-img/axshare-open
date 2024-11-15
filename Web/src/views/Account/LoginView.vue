@@ -15,7 +15,7 @@ const isLoading = ref(false)
 const ruleFormRef = ref()
 const postData = reactive({
   username: 'jason',
-  password: '1'
+  password: '.'
 })
 const formRules = {
   username: [

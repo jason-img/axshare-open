@@ -39,6 +39,7 @@ export default defineManifest({
       resources: ['img/icon-16.png', 'img/icon-32.png', 'img/icon-48.png', 'img/icon-128.png'],
       matches: [],
     } // 构建后，需检查新增的matches 是否正确，可以简单的设置为<all_urls>（此处matches 地址路径不能为二级目录）
+    // 构建后会加入assets/chunk-*.js，需要把use_dynamic_url 改为false（否则新版本chrome报违反了啥安全策略，没搞懂）
   ],
   permissions: [
     'notifications',

@@ -20,8 +20,12 @@ let serverList = reactive({})
 const formDialogVisible = ref(false)
 // 状态标识：项目下拉列表加载中
 const loadingProject = ref(false)
+// 状态标识：版本下拉列表加载中
+const loadingVersion = ref(false)
 // 项目下拉列表可选项 [{ pid: 'xyz1', name: '项目1', axure_version: 9, shared: 1}]
 const projectList = ref([])
+// 项目版本下拉列表可选项
+const versionList = ref([])
 // 表单校验ref
 const ruleFormRef = ref()
 // 表单字段
@@ -29,6 +33,7 @@ const formObj = reactive({
   server: '',
   token: '',
   project: {},
+  version: {},
 })
 // 状态标识：添加项目/服务器
 const isAdding = ref(false)
@@ -199,6 +204,25 @@ function getRemoteProjects(query) {
   })
 }
 
+function getRemoteVersions(project_code) {
+  /*
+  * 请求项目版本列表
+  */
+
+  loadingVersion.value = true
+  axios.get(`${formObj.server}/api/version/list?project_code=${project_code}&disabled=0`).then(res => {
+    versionList.value = res.data
+    loadingVersion.value = false
+  }).catch(e => {
+    console.log(e)
+    ElMessage({
+      message: '获取项目版本列表失败 ->' + e,
+      type: 'error',
+    })
+    loadingVersion.value = false
+  })
+}
+
 function onAddProjectConfirm() {
   /*
   * 确认添加项目，调接口创建、返回项目
@@ -221,6 +245,34 @@ function onAddProjectConfirm() {
     console.log(e)
     ElMessage({
       message: '创建项目失败 ->' + e,
+      type: 'error',
+    })
+  })
+}
+
+
+function onAddVersionConfirm(){
+  /*
+  * 确认添加版本，调接口创建、返回项目
+  */
+  if (!addingText.value) {
+    ElMessage({
+      message: '版本名称不能为空',
+      type: 'error',
+    })
+    return
+  }
+
+  const data = { name: addingText.value, axure_version: docInfo.axureVersion }
+
+  axios.post(`${formObj.server}/api/version/create`, data).then(res => {
+    versionList.value.push(res.data)
+    formObj.version = res.data
+    clearAddingState()
+  }).catch(e => {
+    console.log(e)
+    ElMessage({
+      message: '创建版本失败 ->' + e,
       type: 'error',
     })
   })
@@ -719,6 +771,50 @@ function injectIcon() {
             remote-show-suffix
             :remote-method="getRemoteProjects"
             :loading="loadingProject"
+            value-key="code"
+          >
+            <el-option
+              v-for="version in versionList"
+              :key="version.pid"
+              :label="version.name"
+              :value="version"
+              :disabled="version.axure_version && version.axure_version !== docInfo.axureVersion"
+            >
+              <span style="float: left">{{ version.name }}</span>
+              <span v-if="version.axure_version && version.axure_version !== docInfo.axureVersion"
+                    style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
+              RP {{ version.axure_version }}
+              </span>
+            </el-option>
+            <template #footer>
+              <el-button v-if="!isAdding" text bg size="small"
+                         @click="isAdding = true;addingText=docInfo.docTitle">新增版本
+              </el-button>
+              <template v-else>
+                <el-input
+                  v-model="addingText"
+                  class="option-input"
+                  placeholder="请输入版本名称"
+                  size="small"
+                  style="margin-bottom: 5px;"
+                />
+                <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                <el-button size="small" @click="clearAddingState">取消</el-button>
+              </template>
+            </template>
+          </el-select>
+        </el-form-item>
+        <el-form-item v-else label="版本" label-width="140px" prop="version">
+          <el-select
+            v-model="formObj.project"
+            placeholder="请选择或新增版本"
+            filterable
+            remote
+            clearable
+            default-first-option
+            remote-show-suffix
+            :remote-method="getRemoteVersions"
+            :loading="loadingVersion"
             value-key="pid"
           >
             <el-option
@@ -742,11 +838,11 @@ function injectIcon() {
                 <el-input
                   v-model="addingText"
                   class="option-input"
-                  placeholder="请输入项目名称"
+                  placeholder="请输入版本名称"
                   size="small"
                   style="margin-bottom: 5px;"
                 />
-                <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                <el-button type="primary" size="small" @click="onAddVersionConfirm">确认</el-button>
                 <el-button size="small" @click="clearAddingState">取消</el-button>
               </template>
             </template>
