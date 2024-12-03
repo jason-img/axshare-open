@@ -774,27 +774,27 @@ function injectIcon() {
             value-key="code"
           >
             <el-option
-              v-for="version in versionList"
-              :key="version.pid"
-              :label="version.name"
-              :value="version"
-              :disabled="version.axure_version && version.axure_version !== docInfo.axureVersion"
+              v-for="project in projectList"
+              :key="project.pid"
+              :label="project.name"
+              :value="project"
+              :disabled="project.axure_version && project.axure_version !== docInfo.axureVersion"
             >
-              <span style="float: left">{{ version.name }}</span>
-              <span v-if="version.axure_version && version.axure_version !== docInfo.axureVersion"
+              <span style="float: left">{{ project.name }}</span>
+              <span v-if="project.axure_version && project.axure_version !== docInfo.axureVersion"
                     style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
-              RP {{ version.axure_version }}
+              RP {{ project.axure_version }}
               </span>
             </el-option>
             <template #footer>
               <el-button v-if="!isAdding" text bg size="small"
-                         @click="isAdding = true;addingText=docInfo.docTitle">新增版本
+                         @click="isAdding = true;addingText=docInfo.docTitle">新增项目
               </el-button>
               <template v-else>
                 <el-input
                   v-model="addingText"
                   class="option-input"
-                  placeholder="请输入版本名称"
+                  placeholder="请输入项目名称"
                   size="small"
                   style="margin-bottom: 5px;"
                 />
@@ -806,7 +806,7 @@ function injectIcon() {
         </el-form-item>
         <el-form-item v-else label="版本" label-width="140px" prop="version">
           <el-select
-            v-model="formObj.project"
+            v-model="formObj.version"
             placeholder="请选择或新增版本"
             filterable
             remote
