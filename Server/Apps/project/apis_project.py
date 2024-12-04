@@ -66,6 +66,7 @@ async def project_create(
     project_obj = await ProjectModel.create(
         code=code,
         name=name,
+        teamwork_ids=current_user.uid,
         owner_id=current_user.uid,
         modified_by=current_user.uid,
         created_by=current_user.uid,
