@@ -22,7 +22,7 @@ const formDialogVisible = ref(false)
 const loadingProject = ref(false)
 // 状态标识：版本下拉列表加载中
 const loadingVersion = ref(false)
-// 项目下拉列表可选项 [{ pid: 'xyz1', name: '项目1', axure_version: 9, shared: 1}]
+// 项目下拉列表可选项 [{ id: 'xyz1', name: '项目1', axure_version: 9, shared: 1}]
 const projectList = ref([])
 // 项目版本下拉列表可选项
 const versionList = ref([])
@@ -44,8 +44,8 @@ const addingText = ref('')
 const syncDialogVisible = ref(false)
 // 同步进度
 const syncPercentage = ref(0)
-// 文档当前分支
-let currentBranch = ''
+// 同步锁id
+let sync_lock_code = ref(0)
 // 停止同步标识
 let stopSyncFlag = false
 // 总文件数
@@ -95,6 +95,13 @@ const formRules = {
     {
       required: true,
       message: '请选择要同步的原型项目',
+      trigger: 'submit',
+    },
+  ],
+  version: [
+    {
+      required: true,
+      message: '请选择项目版本',
       trigger: 'submit',
     },
   ],
@@ -191,7 +198,7 @@ function getRemoteProjects(query) {
   */
 
   loadingProject.value = true
-  axios.get(`${formObj.server}/api/project/list?query=${query}`).then(res => {
+  axios.get(`${formObj.server}/api/project/list?disabled=0&query=${query}`).then(res => {
     projectList.value = res.data
     loadingProject.value = false
   }).catch(e => {
@@ -204,13 +211,17 @@ function getRemoteProjects(query) {
   })
 }
 
-function getRemoteVersions(project_code) {
+function getRemoteVersions(version_name) {
   /*
   * 请求项目版本列表
   */
+  let url = `${formObj.server}/api/version/list?disabled=0&project_code=${formObj.project.code}`
+  if (version_name !== null) {
+    url += `&version_name=${version_name}`
+  }
 
   loadingVersion.value = true
-  axios.get(`${formObj.server}/api/version/list?project_code=${project_code}&disabled=0`).then(res => {
+  axios.get(url).then(res => {
     versionList.value = res.data
     loadingVersion.value = false
   }).catch(e => {
@@ -251,7 +262,7 @@ function onAddProjectConfirm() {
 }
 
 
-function onAddVersionConfirm(){
+function onAddVersionConfirm() {
   /*
   * 确认添加版本，调接口创建、返回项目
   */
@@ -263,7 +274,11 @@ function onAddVersionConfirm(){
     return
   }
 
-  const data = { name: addingText.value, axure_version: docInfo.axureVersion }
+  const data = {
+    version_name: addingText.value,
+    axure_version: docInfo.axureVersion,
+    project_code: formObj.project.code,
+  }
 
   axios.post(`${formObj.server}/api/version/create`, data).then(res => {
     versionList.value.push(res.data)
@@ -373,9 +388,9 @@ async function onStartSync() {
       uploadCount = 0
       syncPercentage.value = 0
       stopSyncFlag = false
-      // 获取branch
-      currentBranch = await doSyncGetStart()
-      console.log('currentBranch ->', currentBranch)
+      // 获取锁
+      sync_lock_code = await doSyncGetStart()
+      console.log('sync_lock_code ->', sync_lock_code)
 
       // 基础文件路径
       const baseFiles = [
@@ -396,7 +411,7 @@ async function onStartSync() {
       // 再循环全部页面
       for (let node of pageNodes) {
         if (stopSyncFlag) {
-          doRollbackBranch()
+          doRollback()
           break
         }
         // 页面包含 files/页面名称/data.js、styles.css，html 3部分
@@ -453,7 +468,7 @@ async function collectImages(pageDom) {
   // 遍历，去重src
   for (let node of imgNodes) {
     if (stopSyncFlag) {
-      doRollbackBranch()
+      doRollback()
       break
     }
     const imgSrc = node.getAttribute('src')
@@ -521,14 +536,16 @@ async function doUpload(_formData) {
   * 执行上传
   */
   // 项目ID
-  _formData.append('project_id', formObj.project['pid'])
+  _formData.append('project_code', formObj.project['code'])
+  // 版本code
+  _formData.append('version_code', formObj.version['code'])
   // axure 版本
   _formData.append('axure_version', docInfo.axureVersion)
-  // 文档分支
-  _formData.append('branch', currentBranch)
+  // 锁ID
+  _formData.append('lock_code', sync_lock_code)
 
   try {
-    await axios.post(`${formObj.server}/api/project/sync/upload`, _formData)
+    await axios.post(`${formObj.server}/api/sync/upload`, _formData)
     // 更新进度条
     updateProgress()
   } catch (e) {
@@ -538,15 +555,16 @@ async function doUpload(_formData) {
 
 async function doSyncGetStart() {
   /*
-  * 开始上传，获取branch
+  * 开始上传，获取锁id
   */
   try {
-    const res = await axios.post(`${formObj.server}/api/project/sync/get_start`, {
-      'project_id': formObj.project['pid'],
+    const res = await axios.post(`${formObj.server}/api/sync/get_start`, {
+      'project_code': formObj.project['code'],
+      'version_code': formObj.version['code'],
       'axure_version': docInfo.axureVersion,
     })
 
-    return res.data.branch
+    return res.data.lock_code
   } catch (e) {
     await onSyncError(e)
   }
@@ -558,9 +576,10 @@ async function doSyncSucceed() {
   */
 
   try {
-    await axios.post(`${formObj.server}/api/project/sync/success`, {
-      'project_id': formObj.project['pid'],
-      'branch': currentBranch,
+    await axios.post(`${formObj.server}/api/sync/success`, {
+      'project_code': formObj.project['code'],
+      'version_code': formObj.version['code'],
+      'lock_code': sync_lock_code,
       'axure_version': docInfo.axureVersion,
     })
   } catch (e) {
@@ -568,29 +587,32 @@ async function doSyncSucceed() {
   }
 }
 
-function doRollbackBranch() {
+function doRollback() {
   /*
   * 回滚文档版本
   */
-  axios.post(`${formObj.server}/api/project/sync/rollback`, {
-    'project_id': formObj.project['pid'],
-    'branch': currentBranch,
+  axios.post(`${formObj.server}/api/sync/rollback`, {
+    'project_code': formObj.project['code'],
+    'version_code': formObj.version['code'],
+    'lock_code': sync_lock_code,
   }).then(response => {
-    console.info('doRollbackBranch success! ->', response)
+    console.info('doRollback success! ->', response)
   }).catch(e => {
-    console.info('doRollbackBranch failed! ->', e)
+    console.info('doRollback failed! ->', e)
   })
 }
 
 async function onSyncError(e) {
   stopSyncFlag = true
 
-  await ElMessageBox.confirm(`${e}，已停止同步`, '错误', {
+  console.log(e)
+
+  await ElMessageBox.confirm(`${e.message}：${JSON.stringify(e.response.data.detail)}`, '错误：已停止同步！', {
     confirmButtonText: '重试',
     cancelButtonText: '取消',
     type: 'error',
     callback: (action) => {
-      doRollbackBranch()
+      doRollback()
       if (action === 'confirm') {
         onStartSync()
       } else {
@@ -617,7 +639,7 @@ function onSyncSuccess() {
   * 项目同步完成
   */
   // 更新项目远程地址
-  remoteProjectLink.value = `${formObj.server}/share/${formObj.project['pid']}/start.html`
+  remoteProjectLink.value = `${formObj.server}/share/${formObj.project['code']}/${formObj.version['code']}/start.html`
 
   doSyncSucceed()
 
@@ -760,95 +782,96 @@ function injectIcon() {
                    @click="deleteServer">删除服务器
           </el-link>
         </el-form-item>
-        <el-form-item v-else label="项目" label-width="140px" prop="project">
-          <el-select
-            v-model="formObj.project"
-            placeholder="请选择或新增项目"
-            filterable
-            remote
-            clearable
-            default-first-option
-            remote-show-suffix
-            :remote-method="getRemoteProjects"
-            :loading="loadingProject"
-            value-key="code"
-          >
-            <el-option
-              v-for="project in projectList"
-              :key="project.pid"
-              :label="project.name"
-              :value="project"
-              :disabled="project.axure_version && project.axure_version !== docInfo.axureVersion"
+        <template v-else>
+          <el-form-item label="项目" label-width="140px" prop="project">
+            <el-select
+              v-model="formObj.project"
+              placeholder="请选择或新增项目"
+              filterable
+              remote
+              clearable
+              default-first-option
+              remote-show-suffix
+              :remote-method="getRemoteProjects"
+              :loading="loadingProject"
+              value-key="code"
             >
-              <span style="float: left">{{ project.name }}</span>
-              <span v-if="project.axure_version && project.axure_version !== docInfo.axureVersion"
-                    style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
+              <el-option
+                v-for="project in projectList"
+                :key="project.id"
+                :label="project.name"
+                :value="project"
+                :disabled="project.axure_version && project.axure_version !== docInfo.axureVersion"
+              >
+                <span style="float: left">{{ project.name }}</span>
+                <span v-if="project.axure_version && project.axure_version !== docInfo.axureVersion"
+                      style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
               RP {{ project.axure_version }}
               </span>
-            </el-option>
-            <template #footer>
-              <el-button v-if="!isAdding" text bg size="small"
-                         @click="isAdding = true;addingText=docInfo.docTitle">新增项目
-              </el-button>
-              <template v-else>
-                <el-input
-                  v-model="addingText"
-                  class="option-input"
-                  placeholder="请输入项目名称"
-                  size="small"
-                  style="margin-bottom: 5px;"
-                />
-                <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
-                <el-button size="small" @click="clearAddingState">取消</el-button>
+              </el-option>
+              <template #footer>
+                <el-button v-if="!isAdding" text bg size="small"
+                           @click="isAdding = true;addingText=docInfo.docTitle">新增项目
+                </el-button>
+                <template v-else>
+                  <el-input
+                    v-model="addingText"
+                    class="option-input"
+                    placeholder="请输入项目名称"
+                    size="small"
+                    style="margin-bottom: 5px;"
+                  />
+                  <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                  <el-button size="small" @click="clearAddingState">取消</el-button>
+                </template>
               </template>
-            </template>
-          </el-select>
-        </el-form-item>
-        <el-form-item v-else label="版本" label-width="140px" prop="version">
-          <el-select
-            v-model="formObj.version"
-            placeholder="请选择或新增版本"
-            filterable
-            remote
-            clearable
-            default-first-option
-            remote-show-suffix
-            :remote-method="getRemoteVersions"
-            :loading="loadingVersion"
-            value-key="pid"
-          >
-            <el-option
-              v-for="project in projectList"
-              :key="project.pid"
-              :label="project.name"
-              :value="project"
-              :disabled="project.axure_version && project.axure_version !== docInfo.axureVersion"
+            </el-select>
+          </el-form-item>
+          <el-form-item label="版本" label-width="140px" prop="version">
+            <el-select
+              v-model="formObj.version"
+              placeholder="请选择或新增版本"
+              filterable
+              remote
+              clearable
+              default-first-option
+              remote-show-suffix
+              :remote-method="getRemoteVersions"
+              :loading="loadingVersion"
+              value-key="id"
             >
-              <span style="float: left">{{ project.name }}</span>
-              <span v-if="project.axure_version && project.axure_version !== docInfo.axureVersion"
-                    style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
-              RP {{ project.axure_version }}
+              <el-option
+                v-for="version in versionList"
+                :key="version.id"
+                :label="version.name"
+                :value="version"
+                :disabled="version.axure_version && version.axure_version !== docInfo.axureVersion"
+              >
+                <span style="float: left">{{ version.name }}</span>
+                <span v-if="version.axure_version && version.axure_version !== docInfo.axureVersion"
+                      style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
+              RP {{ version.axure_version }}
               </span>
-            </el-option>
-            <template #footer>
-              <el-button v-if="!isAdding" text bg size="small"
-                         @click="isAdding = true;addingText=docInfo.docTitle">新增项目
-              </el-button>
-              <template v-else>
-                <el-input
-                  v-model="addingText"
-                  class="option-input"
-                  placeholder="请输入版本名称"
-                  size="small"
-                  style="margin-bottom: 5px;"
-                />
-                <el-button type="primary" size="small" @click="onAddVersionConfirm">确认</el-button>
-                <el-button size="small" @click="clearAddingState">取消</el-button>
+              </el-option>
+              <template #footer>
+                <el-button v-if="!isAdding" text bg size="small"
+                           @click="isAdding = true;addingText=docInfo.docTitle">新增版本
+                </el-button>
+                <template v-else>
+                  <el-input
+                    v-model="addingText"
+                    class="option-input"
+                    placeholder="请输入版本名称"
+                    size="small"
+                    style="margin-bottom: 5px;"
+                  />
+                  <el-button type="primary" size="small" @click="onAddVersionConfirm">确认</el-button>
+                  <el-button size="small" @click="clearAddingState">取消</el-button>
+                </template>
               </template>
-            </template>
-          </el-select>
-        </el-form-item>
-
+            </el-select>
+          </el-form-item>
+        </template>
       </el-form>
       <template #footer v-if="formObj.token">
         <div class="dialog-footer">

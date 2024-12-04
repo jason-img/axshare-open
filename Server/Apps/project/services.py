@@ -1,6 +1,7 @@
 import os
 import shutil
 
+import config
 from Apps.user.models import UserModel
 from Utils.utils import move_dir_to_parent
 from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE
@@ -27,7 +28,7 @@ def rebase_temp_file(project_code: str, version_code: str, lock_code: int) -> No
         shutil.rmtree(os.path.join(UPLOAD_DIR, project_code, version_code, item), ignore_errors=True)
 
     # 将最新分支移动到根目录
-    move_dir_to_parent(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)), True)
+    move_dir_to_parent(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
 
 
 def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> None:

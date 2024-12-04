@@ -38,7 +38,7 @@ async def release_lock(current_user: UserModel, project_code: str, version_code:
     obj = await VersionModel.get(project_code=project_code, code=version_code)
     if obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, '项目版本不存在')
-    obj.lock_code = None
-    obj.lock_owner = None
+    obj.lock_code = 0
+    obj.lock_owner = 0
     obj.modified_by = current_user.uid
     await obj.save()

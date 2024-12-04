@@ -7,6 +7,7 @@ from fastapi import (
     status
 )
 
+import config
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
@@ -24,15 +25,20 @@ async def project_list(
         current_user: UserModel = Depends(get_current_active_user)
 ):
     uid = current_user.uid
-    name_query = f" and name like '%{query}%'" if query else ""
-    disabled_query = ''
+    name_query = f" and name regexp '{query}'" if query else ""
+
     if disabled is True:
         disabled_query = ' and disabled=True'
     elif disabled is False:
         disabled_query = ' and disabled=False'
+    else:
+        disabled_query = ''
 
-    query = f"select * from projects where (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$'){name_query}{disabled_query};"
-    # print(query)
+    query = f"""select * from projects 
+where (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$'){name_query}{disabled_query}
+order by created_at desc;"""
+
+    if config.IS_DEBUG: print(query)
 
     return await ProjectModel.raw(query)
 

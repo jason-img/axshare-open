@@ -9,6 +9,7 @@ from fastapi import (
 )
 from tortoise.expressions import Q
 
+import config
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
@@ -28,16 +29,23 @@ async def version_list(
         current_user: UserModel = Depends(get_current_active_user),
 ):
     uid = current_user.uid
-    name_query = f" and name like '%{version_name}%'" if version_name else ""
-    code_query = f" and code like '%{version_code}%'" if version_code else ""
-    disabled_query = ''
+    name_query = f" and name regexp '{version_name}'" if version_name else ""
+    code_query = f" and code regexp '{version_code}'" if version_code else ""
+
     if disabled is True:
         disabled_query = ' and disabled=True'
     elif disabled is False:
         disabled_query = ' and disabled=False'
+    else:
+        disabled_query = ''
 
-    query = f"select * from versions where project_code='{project_code}' and (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$'){name_query}{code_query}{disabled_query};"
-    print(query)
+    query = f"""select * from versions
+where project_code='{project_code}'
+  and (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$')
+ {name_query}{code_query}{disabled_query}
+order by created_at desc;"""
+
+    if config.IS_DEBUG: print(query)
 
     return await VersionModel.raw(query)
 
@@ -62,7 +70,7 @@ async def version_create(
     project_obj = await ProjectModel.get(code=project_code, disabled=False)
     if project_obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, '无效的项目ID')
-    elif current_user.uid != project_obj.owner_id or current_user.uid not in project_obj.teamwork_ids.split(','):
+    elif current_user.uid != project_obj.owner_id and current_user.uid not in project_obj.teamwork_ids.split(','):
         raise HTTPException(status.HTTP_403_FORBIDDEN, '无权访问该项目')
 
     if await VersionModel.exists(project_code=project_code, code=version_code, disabled=False):
@@ -70,7 +78,7 @@ async def version_create(
 
     return await VersionModel.create(
         project_code=project_code,
-        code=version_code if version_name is not None else random_str(4),
+        code=version_code if version_code is not None else random_str(4),
         name=version_name,
         owner_id=current_user.uid,
         shared=project_obj.shared,

@@ -36,7 +36,7 @@ async def sync_start(
     if version_obj.disabled:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '版本已停用，无法同步！')
 
-    if version_obj.lock_code is not None:
+    if version_obj.lock_code != 0:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '其它用户正在同步中，请稍后再试！')
 
     if version_obj.axure_version != axure_version:
