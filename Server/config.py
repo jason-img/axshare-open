@@ -2,21 +2,20 @@ import os
 import platform
 # import yaml
 from Utils.utils import create_path
+from dotenv import load_dotenv
 
 """
-读取yaml配置
+读取.env
 """
 
 # 导入配置文件
-# with open("config.yml", "r", encoding="utf-8") as config_file:
-#     configs = yaml.safe_load(config_file)
-
+load_dotenv()
 
 """
 基础设置
 """
 # 开发环境标识
-IS_DEV: bool = True
+IS_DEV: bool = os.getenv('IS_DEV') == 'True'
 # 调试模式标识
 IS_DEBUG: bool = IS_DEV
 # 全局API地址前缀
@@ -42,7 +41,7 @@ STATIC_DIR: str = create_path('static', BASE_PATH)
 # 上传路径
 UPLOAD_PATH: str = "/upload"
 # 上传文件目录
-UPLOAD_DIR: str = create_path('upload', BASE_PATH)
+UPLOAD_DIR: str = create_path('upload', BASE_PATH) if IS_DEV else os.getenv('UPLOAD_DIR')
 
 """
 TokenSchema
@@ -50,9 +49,9 @@ TokenSchema
 # 获取token的连接 fake
 AUTH_URL: str = GLOBAL_PREFIX + f'/user/login'
 # Token过期时间（小时）
-ACCESS_TOKEN_EXPIRE_HOURS = 24
+ACCESS_TOKEN_EXPIRE_HOURS: int = int(os.getenv('ACCESS_TOKEN_EXPIRE_HOURS'))
 # TokenSchema 加密密钥 openssl rand -hex 32
-SECRET_KEY: str = "1dd9aa4d006b98c7439ebf720778201133ccc68410a434015cf5545b55de5760"
+SECRET_KEY: str = os.getenv('SECRET_KEY')
 # TokenSchema 加密方式
 ALGORITHM: str = "HS256"
 
@@ -60,17 +59,17 @@ ALGORITHM: str = "HS256"
 数据库配置
 """
 # 数据库类型
-DB_TYPE: str = 'mysql'
+DB_TYPE: str = os.getenv('DB_TYPE')
 # 数据库用户名
-DB_USERNAME: str = 'jason'
+DB_USERNAME: str = os.getenv('DB_USERNAME')
 # 数据库密码
-DB_PASSWORD: str = 'JasonBlue~~'
+DB_PASSWORD: str = os.getenv('DB_PASSWORD')
 # 数据库名称
-DB_NAME: str = 'axshare_open'
+DB_NAME: str = os.getenv('DB_NAME')
 # 数据库端口
-DB_PORT = 3306
+DB_PORT = os.getenv('DB_PORT')
 # 数据库服务器地址
-DB_HOST: str = '127.0.0.1'
+DB_HOST: str = os.getenv('DB_HOST')
 
 """
 Tortoise-ORM
