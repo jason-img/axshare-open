@@ -18,7 +18,6 @@ from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from config import UPLOAD_DIR
 from .apis_comm import get_version_by_code, get_version_and_check_lock, release_lock
-from .models import ProjectModel, VersionModel
 from .services import link_axure_base_file, rebase_temp_file, delete_temp_file
 
 router = APIRouter()
@@ -85,17 +84,25 @@ async def sync_success(
         axure_version: int = Body(),
         lock_code: int = Body(),
         current_user: UserModel = Depends(get_current_active_user),
-        background_tasks: BackgroundTasks
+        # background_tasks: BackgroundTasks
 ):
     # 检查锁
     version_obj = await get_version_and_check_lock(current_user, project_code, version_code, lock_code)
 
-    background_tasks.add_task(link_axure_base_file, project_code, version_code, axure_version)
-    background_tasks.add_task(rebase_temp_file, project_code, version_code, lock_code)
-    # 释放锁
-    background_tasks.add_task(release_lock, current_user, project_code, version_code)
-
     version_obj.axure_version = axure_version
+
+    # 从lock_code 目录移到版本根目录
+    # background_tasks.add_task(rebase_temp_file, project_code, version_code, lock_code, axure_version)
+    rebase_temp_file(version_obj, lock_code)
+
+    # 将对应版本的Axure plugins、resources 目录链接到项目
+    # background_tasks.add_task(link_axure_base_file, project_code, version_code, axure_version)
+    link_axure_base_file(version_obj)
+
+    # 释放锁
+    version_obj.lock_code = 0
+    version_obj.lock_owner = 0
+
     version_obj.modified_by = current_user.uid
     await version_obj.save()
 

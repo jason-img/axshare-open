@@ -35,9 +35,15 @@ def move_dir_to_parent(child_dir: str, delete_child: bool = True):
         for file in files:
             src_file = os.path.join(root, file)
             dst_file = os.path.join(dest_path, file)
-            # 确保目标目录存在（exist_ok=True 防止在目录已存在时抛出异常）
-            os.makedirs(os.path.dirname(dst_file), exist_ok=True)
-            shutil.copy2(src_file, dst_file)  # copy2 保留文件的元数据
+
+            try:
+                # 确保目标目录存在（exist_ok=True 防止在目录已存在时抛出异常）
+                os.makedirs(os.path.dirname(dst_file), exist_ok=True)
+                shutil.copy2(src_file, dst_file)  # copy2 保留文件的元数据
+            except Exception as e:
+                print(e)
+                print('src_file ->', src_file)
+                print('dst_file ->', dst_file)
 
     if delete_child:
         shutil.rmtree(child_dir)

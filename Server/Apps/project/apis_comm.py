@@ -1,10 +1,13 @@
 from fastapi import HTTPException, status
 
+from config import IS_DEBUG
 from .models import ProjectModel, VersionModel
 from Apps.user.models import UserModel
 
 
 async def get_project_by_code(current_user: UserModel, project_code: str):
+    if IS_DEBUG: print('get_project_by_code ->')
+
     project_obj = await ProjectModel.get(code=project_code)
     if project_obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, '无效的项目ID')
@@ -15,6 +18,8 @@ async def get_project_by_code(current_user: UserModel, project_code: str):
 
 
 async def get_version_by_code(current_user: UserModel, project_code: str, version_code: str):
+    if IS_DEBUG: print('get_version_by_code ->')
+
     version_obj = await VersionModel.get(project_code=project_code, code=version_code)
     if version_obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, '无效的项目ID')
@@ -25,6 +30,8 @@ async def get_version_by_code(current_user: UserModel, project_code: str, versio
 
 
 async def get_version_and_check_lock(current_user: UserModel, project_code: str, version_code: str, lock_code: int):
+    if IS_DEBUG: print('get_version_and_check_lock ->')
+
     version_obj = await get_version_by_code(current_user, project_code, version_code)
     # 检查锁
     if version_obj.lock_code != lock_code or version_obj.lock_owner != current_user.uid:
@@ -35,10 +42,20 @@ async def get_version_and_check_lock(current_user: UserModel, project_code: str,
 
 async def release_lock(current_user: UserModel, project_code: str, version_code: str):
     # TODO 锁改到redis
-    obj = await VersionModel.get(project_code=project_code, code=version_code)
-    if obj is None:
-        raise HTTPException(status.HTTP_404_NOT_FOUND, '项目版本不存在')
-    obj.lock_code = 0
-    obj.lock_owner = 0
-    obj.modified_by = current_user.uid
-    await obj.save()
+    if IS_DEBUG: print('release_lock ->')
+
+    version_obj = await VersionModel.get(project_code=project_code, code=version_code)
+    if IS_DEBUG:
+        print('version_obj.lock_code ->', version_obj.lock_code)
+        print('version_obj.lock_owner ->', version_obj.lock_owner)
+    if version_obj is None:
+        err_msg = '项目版本不存在'
+        print(err_msg)
+        raise HTTPException(status.HTTP_404_NOT_FOUND, err_msg)
+    version_obj.lock_code = 0
+    version_obj.lock_owner = 0
+    version_obj.modified_by = current_user.uid
+    await version_obj.save()
+    if IS_DEBUG:
+        print('version_obj.lock_code ->', version_obj.lock_code)
+        print('version_obj.lock_owner ->', version_obj.lock_owner)

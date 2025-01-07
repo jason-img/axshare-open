@@ -18,7 +18,8 @@ export default defineConfig({
     proxy:{
       // 字符串简写写法
       '/api': 'http://localhost:8000',
-      '/upload': 'http://localhost:8000',
+      '/share': 'http://localhost:8000',
+	  '/static': 'http://localhost:8000',
       // 带选项写法
       // '/api': {
       //   target: 'http://127.0.0.1:8000',

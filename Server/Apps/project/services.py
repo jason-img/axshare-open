@@ -1,23 +1,24 @@
 import os
 import shutil
+from bs4 import BeautifulSoup, Comment
 
-import config
-from Apps.user.models import UserModel
 from Utils.utils import move_dir_to_parent
-from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE
+from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE, IS_DEBUG
+from .models import VersionModel
 
 
-def rebase_temp_file(project_code: str, version_code: str, lock_code: int) -> None:
+def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
     """
     将主分支变基到指定分支（即从lock_code 目录移到版本根目录）
-    :param project_code: 项目code
-    :param version_code: 版本Code
+    :param version_obj: VersionModel 对象
     :param lock_code: 锁定号
-    :return:
+    :return: None
     """
+    if IS_DEBUG: print('rebase_temp_file ->')
+
     # 先删除根目录的旧版文件
     items = ['data', 'files', 'images']
-    version_root = os.path.join(UPLOAD_DIR, project_code, version_code)
+    version_root = os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code)
     for dp, dn, filenames in os.walk(version_root):
         if dp == version_root:
             items += filenames
@@ -25,10 +26,15 @@ def rebase_temp_file(project_code: str, version_code: str, lock_code: int) -> No
             break
 
     for item in items:
-        shutil.rmtree(os.path.join(UPLOAD_DIR, project_code, version_code, item), ignore_errors=True)
+        shutil.rmtree(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, item), ignore_errors=True)
 
     # 将最新分支移动到根目录
-    move_dir_to_parent(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
+    move_dir_to_parent(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, str(lock_code)))
+    # 插入js、css
+    inject_start_html(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, 'start.html'),
+                      version_obj.name,
+                      version_obj.axure_version
+                      )
 
 
 def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> None:
@@ -39,6 +45,8 @@ def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> No
     :param lock_code: 锁定号
     :return:
     """
+    if IS_DEBUG: print('delete_temp_file ->')
+
     shutil.rmtree(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
 
 
@@ -49,26 +57,75 @@ def clean_old_temp_file(project_code: str, version_code: str | None = None) -> N
     :param version_code: 版本Code，为空则清理整个项目的过期分支
     :return:
     """
+    if IS_DEBUG: print('clean_old_temp_file ->')
+
     pass
 
 
-def link_axure_base_file(project_code: str, version_code: str, axure_version: int) -> None:
+def link_axure_base_file(version_obj: VersionModel) -> None:
     """
     将对应版本的Axure plugins、resources 目录链接到项目
-    :param project_code: 项目Code
-    :param version_code: 版本Code
-    :param axure_version: Axure 版本
-    :return:
+    :param version_obj: VersionModel
+    :return: None
     """
+    if IS_DEBUG: print('link_axure_base_file ->')
+
     dirs = ['plugins', 'resources']
 
     for d in dirs:
-        src = os.path.join(STATIC_DIR, f'AxureRP{axure_version}', d)
-        dst = os.path.join(UPLOAD_DIR, project_code, version_code, d)
+        src = os.path.join(STATIC_DIR, f'AxureRP{version_obj.axure_version}', d)
+        dst = os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, d)
         if not os.path.exists(dst):
             if SYS_TYPE == 'Windows':
                 # Windows不支持软链接，复制文件
-                shutil.copytree(src, dst)
+                try:
+                    shutil.copytree(src, dst)
+                except Exception as e:
+                    print(e)
+                    print('src ->', src)
+                    print('dst ->', dst)
             else:
                 # 创建软链接
                 os.symlink(src, dst)
+
+
+def inject_start_html(filepath: str, html_title: str, axure_version: int = 9) -> None:
+    """
+    更新版本start.html文件，注入js、css
+    :param filepath: start.html 文件路径
+    :param html_title: start.html 文件 previewNotice title
+    :param axure_version: Axure 版本
+    :return: None
+    """
+    if IS_DEBUG: print('inject_start_html ->')
+
+    if not os.path.exists(filepath):
+        print('inject_start_html 未注入！文件不存在->', filepath)
+        return
+
+    with open(filepath, 'r', encoding='utf8') as f:
+        soup = BeautifulSoup(f, 'html.parser')
+
+        # 删除注释标签及其内容
+        comments = soup.find_all(text=lambda _text: isinstance(_text, Comment))
+        for comment in comments:
+            comment.extract()
+
+        # 注入css
+        last_link_tag = soup.select('link')[-1]
+        css_tag = soup.new_tag('link')
+        css_tag.attrs['rel'] = 'stylesheet'
+        css_tag.attrs['href'] = f'/static/css/pmtoolkit_ax{axure_version}.css'
+        last_link_tag.insert_after(css_tag)
+
+        # 注入js
+        last_src_tag = soup.select('script')[-1]
+        js_tag = soup.new_tag('script')
+        js_tag.attrs['src'] = f'/static/js/pmtoolkit_ax{axure_version}.js'
+        last_src_tag.insert_after(js_tag)
+
+    with open(filepath, 'w', encoding='utf8') as f:
+        text = str(soup.prettify()).replace('</link>', '')
+        # 添加标题
+        text = text.replace('Local Preview', html_title)
+        f.write(text)

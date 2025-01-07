@@ -1,6 +1,7 @@
 aerich>=0.8.0
 aiomysql>=0.2.0
 bcrypt>=4.2.1
+beautifulsoup4>=4.12.3
 fastapi>=0.115.6
 loguru>=0.7.2
 passlib>=1.7.4
