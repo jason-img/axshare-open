@@ -136,6 +136,7 @@ onBeforeMount(async () => {
   chrome.storage.sync.get(['tokens'], ({ tokens }) => {
     if (tokens && JSON.stringify(tokens) !== '{}') {
       serverList = reactive(tokens)
+      refreshToken(tokens)
     }
 
     const _map = new Map(Object.entries(serverList))
@@ -168,6 +169,24 @@ onMounted(() => {
 
   injectIcon()
 })
+
+
+async function refreshToken(tokens) {
+  /*
+  * 刷新token
+  */
+  for (const serverAddr in tokens) {
+    // console.log(serverAddr, tokens[serverAddr])
+
+    axios.post(`${serverAddr}/api/user/token/refresh`).then(res => {
+      // console.log(`refreshToken：${serverAddr} ->`, res.data)
+      serverList[serverAddr] = res.data['access_token']
+    }).catch(e => {
+      console.log(`刷新Token失败：${serverAddr} ->`, e)
+    })
+  }
+  await setTokenStorage()
+}
 
 
 async function setTokenStorage() {
