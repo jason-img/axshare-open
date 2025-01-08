@@ -185,7 +185,8 @@ onMounted(() => {
 function getTokenUserinfo(token) {
   const strings = token.split('.')
   // {username: 'jason', exp: 1736384828}
-  return JSON.parse(decodeURIComponent(escape(window.atob(strings[1].replace(/-/g, '+').replace(/_/g, '/')))))
+  // return JSON.parse(decodeURIComponent(escape(window.atob(strings[1].replace(/-/g, '+').replace(/_/g, '/')))))
+  return JSON.parse(window.atob(strings[1]))
 }
 
 
