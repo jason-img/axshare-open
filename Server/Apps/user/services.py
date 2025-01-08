@@ -89,7 +89,7 @@ async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)])
     except InvalidTokenError:
         raise credentials_exception
 
-    username: str = payload.get("sub")
+    username: str = payload.get("username")
     if username is None:
         raise credentials_exception
 

@@ -109,6 +109,7 @@ const formRules = {
 
 
 onBeforeMount(async () => {
+  // console.log('onBeforeMount')
   // 授权登录后回调原型地址，从url中获取授权的token
   const matchToken = document.location.href.match(/[?&]pmt_token=([^#&]{10,255})/)
   if (matchToken) {
@@ -136,7 +137,16 @@ onBeforeMount(async () => {
   chrome.storage.sync.get(['tokens'], ({ tokens }) => {
     if (tokens && JSON.stringify(tokens) !== '{}') {
       serverList = reactive(tokens)
-      refreshToken(tokens)
+      for (const key in tokens) {
+        if (tokens[key]) {
+          const userinfo = getTokenUserinfo(serverList[key])
+          // console.log(userinfo['exp'])
+          // console.log(Date.now() / 1000 + 60 * 60 * 24 * 3)
+          if (userinfo['exp'] > Date.now() / 1000 && userinfo['exp'] < Date.now() / 1000 + 60 * 60 * 24 * 3) {
+            refreshToken(key)
+          }
+        }
+      }
     }
 
     const _map = new Map(Object.entries(serverList))
@@ -149,6 +159,7 @@ onBeforeMount(async () => {
 })
 
 onMounted(() => {
+  // console.log('onMounted')
   if (window.location.origin === 'file://') {
     const _arr = window.location.href.split('/')
     localUrl = _arr.slice(0, _arr.length - 1).join('/') + '/'
@@ -160,7 +171,7 @@ onMounted(() => {
   window.addEventListener('message', (evt) => {
     if (evt.data.type && evt.data.type === 'setDocInfo') {
       docInfo = evt.data.message
-      console.log('current axureVersion ->', docInfo.axureVersion)
+      // console.log('current axureVersion ->', docInfo.axureVersion)
     }
   }, false)
 
@@ -171,20 +182,24 @@ onMounted(() => {
 })
 
 
-async function refreshToken(tokens) {
+function getTokenUserinfo(token) {
+  const strings = token.split('.')
+  // {username: 'jason', exp: 1736384828}
+  return JSON.parse(decodeURIComponent(escape(window.atob(strings[1].replace(/-/g, '+').replace(/_/g, '/')))))
+}
+
+
+async function refreshToken(serverAddr) {
   /*
   * 刷新token
   */
-  for (const serverAddr in tokens) {
-    // console.log(serverAddr, tokens[serverAddr])
+  axios.post(`${serverAddr}/api/user/token/refresh`).then(res => {
+    // console.log(`refreshToken：${serverAddr} ->`, res.data)
+    serverList[serverAddr] = res.data['access_token']
+  }).catch(e => {
+    console.log(`刷新Token失败：${serverAddr} ->`, e)
+  })
 
-    axios.post(`${serverAddr}/api/user/token/refresh`).then(res => {
-      // console.log(`refreshToken：${serverAddr} ->`, res.data)
-      serverList[serverAddr] = res.data['access_token']
-    }).catch(e => {
-      console.log(`刷新Token失败：${serverAddr} ->`, e)
-    })
-  }
   await setTokenStorage()
 }
 

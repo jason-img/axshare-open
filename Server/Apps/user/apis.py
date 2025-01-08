@@ -28,7 +28,7 @@ async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()])
     user = await authenticate_user(form_data.username, form_data.password)
     access_token_expires = timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
     access_token = create_access_token(
-        data={"sub": user.username}, expires_delta=access_token_expires
+        data={'username': user.username}, expires_delta=access_token_expires
     )
 
     return TokenSchema(access_token=access_token, token_type="Bearer")
@@ -38,7 +38,7 @@ async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()])
 def token_refresh(current_user: UserModel = Depends(get_current_active_user)):
     access_token_expires = timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
     access_token = create_access_token(
-        data={"sub": current_user.username}, expires_delta=access_token_expires
+        data={'username': current_user.username}, expires_delta=access_token_expires
     )
     return TokenSchema(access_token=access_token, token_type="Bearer")
 
