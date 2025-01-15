@@ -1,9 +1,9 @@
 {
-  "name": "pmtoolket_axshare",
-  "displayName": "AxShareOpen - pmtoolkit.org",
-  "version": "0.0.1",
-  "author": "Jason",
-  "description": "开源的Axure 辅助扩展，可用于原型发布，原型复制等，详见pmtoolkit.org",
+  "name": "axshare_open",
+  "displayName": "AxShareOpen",
+  "version": "0.0.2",
+  "author": "JasonBlue",
+  "description": "开源的Axure 辅助扩展，可用于原型发布，原型复制等，详见https://ax.pmtoolkit.org",
   "type": "module",
   "license": "MIT",
   "keywords": [
