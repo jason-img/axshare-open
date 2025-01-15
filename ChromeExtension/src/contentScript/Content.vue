@@ -379,7 +379,7 @@ async function cancelAuth() {
   /*
   * 清除当前服务器登录状态
   */
-  await ElMessageBox.confirm(`确定要取消${formObj.server}的授权码？`, '取消授权', {
+  await ElMessageBox.confirm(`确定要取消【${formObj.server}】的授权吗？`, '取消授权', {
     confirmButtonText: '确定',
     cancelButtonText: '取消',
     type: 'error',
