@@ -19,9 +19,21 @@ body {
     color: rgba(0, 0, 0, .65);
     padding: 24px;
 
-    .el-button--primary {
+    .el-button--danger {
         width: 315px;
         position: absolute;
         bottom: 24px;
     }
+}
+
+.nav-btn {
+    vertical-align: bottom;
+}
+
+.user-info-container {
+    height: 100%;
+}
+
+.user-info-container span {
+    line-height: 30px;
 }

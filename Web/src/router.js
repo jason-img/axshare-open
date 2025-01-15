@@ -45,6 +45,11 @@ const router = createRouter({
             path: '/console',
             name: 'console',
             component: ConsoleView
+        },
+        {
+            path: '/console1',
+            name: 'console1',
+            component: ConsoleView
         }
     ]
 })
