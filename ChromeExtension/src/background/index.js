@@ -22,6 +22,12 @@ function getDocInfo() {
       chrome.scripting.executeScript({
         target: { tabId: tabs[0].id },
         func: () => {
+          // console.log('window.RP_VERSION =', window.RP_VERSION)
+          // console.log('window.PAGE_ID_NAME =', window.PAGE_ID_NAME)
+          // console.log('window.PAGE_URL_NAME =', window.PAGE_URL_NAME)
+          // console.log('window.SITEMAP_COLLAPSE_VAR_NAME =', window.SITEMAP_COLLAPSE_VAR_NAME)
+          // console.log('window =', window)
+
           // 发送消息回 content script，这里可以访问页面的全局变量
           // RP_VERSION 在resources/scripts/player/axplayer.js中定义的
 
@@ -38,6 +44,10 @@ function getDocInfo() {
             {
               type: 'setDocInfo', message: {
                 axureVersion: rp_version,
+                isPreview: !!window.PREVIEW_INFO,
+                isAxshare: !!window.$axure.player.settings.isAxshare,
+                currentNodeUrl: window.currentNodeUrl,
+                allNodeUrls: window.allNodeUrls,
                 docTitle: window.PREVIEW_INFO ? window.PREVIEW_INFO.fileName : null,
               },
             }, '*')
