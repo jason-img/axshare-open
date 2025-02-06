@@ -25,11 +25,7 @@ export default defineManifest({
   content_scripts: [
     {
       all_frames: false,
-      matches: [
-        '*://*/start.html*',
-        '*://*.axshare.com/',
-        'file:///*/start.html',
-      ],
+      matches: ['<all_urls>'],
       js: ['src/contentScript/index.js'],
       run_at: 'document_end',
     },
@@ -56,7 +52,7 @@ export default defineManifest({
   ],
   host_permissions: [
     '*://*/start.html*',
-    '*://*.axshare.com/',
-    'file:///*/start.html',
+    '*://*.axshare.com/*',
+    'file:///*/start.html*',
   ],
 })

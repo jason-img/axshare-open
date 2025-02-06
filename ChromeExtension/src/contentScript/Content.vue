@@ -95,14 +95,14 @@ const formRules = {
     {
       required: true,
       message: '请选择要同步的原型项目',
-      trigger: 'submit',
+      trigger: 'blur',
     },
   ],
   version: [
     {
       required: true,
       message: '请选择项目版本',
-      trigger: 'submit',
+      trigger: 'blur',
     },
   ],
 }
@@ -171,7 +171,7 @@ onMounted(() => {
   window.addEventListener('message', (evt) => {
     if (evt.data.type && evt.data.type === 'setDocInfo') {
       docInfo = evt.data.message
-      // console.log('current axureVersion ->', docInfo.axureVersion)
+      console.log('current axureVersion ->', docInfo.axureVersion)
     }
   }, false)
 
@@ -231,17 +231,22 @@ function getRemoteProjects(query) {
   /*
   * 请求项目列表
   */
-
+  if (formObj.server === undefined) return
   loadingProject.value = true
   axios.get(`${formObj.server}/api/project/list?disabled=0&query=${query}`).then(res => {
-    projectList.value = res.data
-    loadingProject.value = false
+    if (res.data.length > 0) {
+      projectList.value = res.data
+    } else {
+      projectList.value = [{ 'name': 'No data', 'disabled': true }]
+    }
   }).catch(e => {
+    projectList.value = []
     console.log(e)
     ElMessage({
       message: '获取项目列表失败 ->' + e,
       type: 'error',
     })
+  }).finally(() => {
     loadingProject.value = false
   })
 }
@@ -250,6 +255,7 @@ function getRemoteVersions(version_name) {
   /*
   * 请求项目版本列表
   */
+  if (formObj.project === undefined || formObj.project.code === undefined) return
   let url = `${formObj.server}/api/version/list?disabled=0&project_code=${formObj.project.code}`
   if (version_name !== null) {
     url += `&version_name=${version_name}`
@@ -257,14 +263,18 @@ function getRemoteVersions(version_name) {
 
   loadingVersion.value = true
   axios.get(url).then(res => {
-    versionList.value = res.data
-    loadingVersion.value = false
+    if (res.data.length > 0) {
+      versionList.value = res.data
+    } else {
+      versionList.value = [{ 'name': 'No data', 'disabled': true }]
+    }
   }).catch(e => {
     console.log(e)
     ElMessage({
       message: '获取项目版本列表失败 ->' + e,
       type: 'error',
     })
+  }).finally(() => {
     loadingVersion.value = false
   })
 }
@@ -836,13 +846,9 @@ function injectIcon() {
                 :key="project.id"
                 :label="project.name"
                 :value="project"
-                :disabled="project.axure_version && project.axure_version !== docInfo.axureVersion"
+                :disabled="project.disabled === true"
               >
                 <span style="float: left">{{ project.name }}</span>
-                <span v-if="project.axure_version && project.axure_version !== docInfo.axureVersion"
-                      style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
-              RP {{ project.axure_version }}
-              </span>
               </el-option>
               <template #footer>
                 <el-button v-if="!isAdding" text bg size="small"
@@ -880,7 +886,7 @@ function injectIcon() {
                 :key="version.id"
                 :label="version.name"
                 :value="version"
-                :disabled="version.axure_version && version.axure_version !== docInfo.axureVersion"
+                :disabled="version.disabled === true || (version.axure_version && version.axure_version !== docInfo.axureVersion)"
               >
                 <span style="float: left">{{ version.name }}</span>
                 <span v-if="version.axure_version && version.axure_version !== docInfo.axureVersion"
@@ -912,7 +918,9 @@ function injectIcon() {
         <div class="dialog-footer">
           <el-link style="margin-right: 10px;" @click="cancelAuth">取消授权</el-link>
           <el-button @click="formDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="onStartSync">同步</el-button>
+          <el-button type="primary" @click="onStartSync"
+                     :disabled="formObj.version === undefined || formObj.version.id === undefined">同步
+          </el-button>
         </div>
       </template>
     </el-dialog>
