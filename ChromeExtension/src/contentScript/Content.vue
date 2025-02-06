@@ -160,12 +160,9 @@ onBeforeMount(async () => {
 
 onMounted(() => {
   // console.log('onMounted')
-  if (window.location.origin === 'file://') {
-    const _arr = window.location.href.split('/')
-    localUrl = _arr.slice(0, _arr.length - 1).join('/') + '/'
-  } else {
-    localUrl = window.location.origin + '/'
-  }
+
+  const _arr = window.location.href.split('/')
+  localUrl = _arr.slice(0, _arr.length - 1).join('/') + '/'
 
   // 监听消息，获取当前文档Axure 版本
   window.addEventListener('message', (evt) => {
