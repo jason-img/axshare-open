@@ -25,9 +25,16 @@ export default defineManifest({
   content_scripts: [
     {
       all_frames: false,
-      matches: ['<all_urls>'],
+      matches: [
+        '*://*/start.html*',
+        '*://*/*/start.html*',
+        '*://*.axhub.im/ax*',
+        '*://*.axshare.com/*',
+        '*://*.axure.cloud/*',
+        'file:///*/start.html*',
+      ],
       js: ['src/contentScript/index.js'],
-      run_at: 'document_end',
+      run_at: 'document_idle',
     },
   ],
   web_accessible_resources: [
@@ -52,7 +59,10 @@ export default defineManifest({
   ],
   host_permissions: [
     '*://*/start.html*',
+    '*://*/*/start.html*',
+    '*://*.axhub.im/ax*',
     '*://*.axshare.com/*',
+    '*://*.axure.cloud/*',
     'file:///*/start.html*',
   ],
 })

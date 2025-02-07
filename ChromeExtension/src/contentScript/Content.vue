@@ -5,6 +5,8 @@ import axios from 'axios'
 import { CopyDocument } from '@element-plus/icons-vue'
 import clipboard from 'clipboard'
 
+const isDev = process.env.NODE_ENV === 'development'
+
 // 当前文档Axure 版本
 let docInfo = {
   axureVersion: -1,
@@ -335,9 +337,10 @@ function onAddVersionConfirm() {
   })
 }
 
+
 function onAddServerConfirm() {
   /*
-  * 确认添加服务器，调接口创建、返回项目
+  * 确认添加服务器
   */
   const _match = addingText.value.match(/^(https?:\/\/\S+(\b|$))/gi)
 
@@ -363,17 +366,19 @@ function onAddServerConfirm() {
   }
 }
 
+
 function clearAddingState() {
   /*
-  * 取消添加项目
+  * 清除项目、版本“添加”状态
   */
   addingText.value = ''
   isAdding.value = false
 }
 
+
 async function goAuth() {
   /*
-  * 服务端授权
+  * 跳转到服务端授权页面
   */
   await ruleFormRef.value.validate((valid) => {
     if (valid) {
@@ -381,6 +386,7 @@ async function goAuth() {
     }
   })
 }
+
 
 async function cancelAuth() {
   /*
@@ -421,7 +427,7 @@ async function onStartSync() {
   * 提交表单
   */
 
-  // 表单验证 debug: 确认是否已经同步
+  // TODO 表单验证 debug: 确认是否已经同步
   await ruleFormRef.value.validate(async (valid) => {
     if (valid) {
       // 更新状态
@@ -550,13 +556,19 @@ async function collectImages(pageDom) {
   return uniqueImages
 }
 
-// 封装xpath
+
 function getElementsByXpath(xpath, dom = document) {
+  /*
+  * 封装xpath
+  */
   return dom.evaluate(xpath, dom)
 }
 
 
 async function uploadFiles(files) {
+  /*
+  * 生成formdata，执行上传
+  */
   const _formData = new FormData()
   let count = 0
   for (let file of files) {
@@ -631,7 +643,7 @@ async function doSyncSucceed() {
 
 function doRollback() {
   /*
-  * 回滚文档版本
+  * 回滚同步，释放锁
   */
   axios.post(`${formObj.server}/api/sync/rollback`, {
     'project_code': formObj.project['code'],
@@ -645,6 +657,9 @@ function doRollback() {
 }
 
 async function onSyncError(e) {
+  /*
+  * 同步错误回调
+  */
   stopSyncFlag = true
 
   console.log(e)
@@ -724,7 +739,7 @@ function showNotification(title, options) {
 
 function updateProgress() {
   /*
-  * 更新进度条
+  * 更新同步进度条
   */
   uploadCount++
   if (uploadCount < totalFileCount) {
@@ -747,25 +762,26 @@ function injectIcon() {
   * 向页面插入Icon 按钮，点击后显示同步窗口
   */
   let ul = document.getElementById('inspectControlFrameHeader')
-  if (ul === null) {
-    console.info('inspectControlFrameHeader is null')
-    return
-  }
-
-  let li = document.createElement('li')
-  li.id = 'pmtoolkit-icon-li'
-  li.style.cssText = 'font-size: 20px;'
-  li.innerHTML = `<a id="pmtoolkit-icon" title="同步原型 - pmtoolkit.org"><span>
+  if (ul !== null) {
+    let li = document.createElement('li')
+    li.id = 'pmtoolkit-icon-li'
+    li.style.cssText = 'font-size: 22px;'
+    li.innerHTML = `<a id="pmtoolkit-icon" title="同步原型 - pmtoolkit.org"><span>
     <svg viewBox="0 0 1024 1024" xmlns="http://www.w3.org/2000/svg" width="16" height="16">
         <path d="M108.544 108.544h808.96v808.96H108.544z" fill="#FFEA00"></path>
         <path d="M516.096 438.272c0-81.92-59.392-108.544-137.216-108.544h-122.88v376.832h59.392V552.96h61.44l86.016 151.552h67.584l-92.16-159.744c47.104-14.336 77.824-49.152 77.824-106.496z m-143.36 67.584h-57.344v-129.024h57.344c55.296 0 83.968 16.384 83.968 61.44s-28.672 67.584-83.968 67.584zM942.08 0H81.92C36.864 0 0 36.864 0 81.92v860.16c0 45.056 36.864 81.92 81.92 81.92h860.16c45.056 0 81.92-36.864 81.92-81.92V81.92c0-45.056-36.864-81.92-81.92-81.92z m20.48 921.6c0 22.528-18.432 40.96-40.96 40.96H102.4c-22.528 0-40.96-18.432-40.96-40.96V102.4c0-22.528 18.432-40.96 40.96-40.96h819.2c22.528 0 40.96 18.432 40.96 40.96v819.2zM706.56 329.728h-114.688v376.832h59.392v-143.36h57.344c81.92 0 141.312-38.912 141.312-120.832 0-83.968-59.392-112.64-143.36-112.64z m-4.096 186.368h-51.2v-139.264h49.152c59.392 0 92.16 16.384 92.16 65.536-2.048 49.152-30.72 73.728-90.112 73.728z" fill=""></path>
     </svg>
 </span></a>`
 
-  ul.appendChild(li)
+    ul.appendChild(li)
 
-  let icon = document.getElementById('pmtoolkit-icon')
-  icon.addEventListener('click', onIconClicked)
+    let icon = document.getElementById('pmtoolkit-icon')
+    icon.addEventListener('click', onIconClicked)
+  } else if (isDev) {
+    const msg = '同步图标注入失败，未找到元素：inspectControlFrameHeader'
+    console.info(msg)
+    ElMessage.error(msg)
+  }
 }
 </script>
 
