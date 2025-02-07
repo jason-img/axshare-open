@@ -12,6 +12,7 @@ build
 package
 *.crx
 *.pem
+*.zip
 
 # misc
 .DS_Store

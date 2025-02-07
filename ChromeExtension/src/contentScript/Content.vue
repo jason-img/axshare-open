@@ -170,7 +170,7 @@ onMounted(() => {
   window.addEventListener('message', (evt) => {
     if (evt.data.type && evt.data.type === 'setDocInfo') {
       docInfo = evt.data.message
-      console.log('docInfo ->', docInfo)
+      if (isDev) console.log('docInfo ->', docInfo)
     }
   }, false)
 
