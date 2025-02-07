@@ -4,7 +4,6 @@ import OAuthView from "@/views/OAuthView.vue"
 import LoginView from "@/views/Account/LoginView.vue"
 import RegView from '@/views/Account/RegView.vue'
 import FindPasswordView from '@/views/Account/FindPasswordView.vue'
-// import ConsoleView from '@/views/Console/ConsoleView.vue'
 
 const router = createRouter({
     history: createWebHistory(import.meta.env.BASE_URL),
@@ -41,11 +40,6 @@ const router = createRouter({
 
             ]
         },
-        // {
-        //     path: '/console',
-        //     name: 'console',
-        //     component: ConsoleView
-        // }
     ]
 })
 

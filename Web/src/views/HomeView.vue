@@ -29,13 +29,12 @@ function onLogout() {
 </script>
 
 <template>
-    <div class="account-card">
-      <h1>Home</h1>
-      <el-button type="danger" @click="onLogout">退出</el-button>
-
-    </div>
-  <el-button type="primary" @click='router.push({name: "console"})'>控制台</el-button>
+  <div class="account-card">
+    <h1>Home</h1>
+    <el-button type="primary" @click="onLogout">退出</el-button>
+  </div>
 </template>
 
 <style scoped>
+
 </style>
