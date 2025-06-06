@@ -29,14 +29,15 @@ async def sync_start(
         project_code: str = Body(),
         version_code: Annotated[str, Body()] = '0',
         axure_version: int = Body(),
+        force_sync: Annotated[bool, Body()] = False,
         current_user: UserModel = Depends(get_current_active_user)
 ):
     version_obj = await get_version_by_code(current_user, project_code, version_code)
     if version_obj.disabled:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '版本已停用，无法同步！')
 
-    if version_obj.lock_code != 0:
-        raise HTTPException(status.HTTP_400_BAD_REQUEST, '其它用户正在同步中，请稍后再试！')
+    if version_obj.lock_code != 0 and not force_sync:
+        raise HTTPException(status.HTTP_423_LOCKED, '其它用户正在同步中，请稍后再试！')
 
     if version_obj.axure_version != axure_version:
         raise HTTPException(status.HTTP_400_BAD_REQUEST,
@@ -123,7 +124,8 @@ async def sync_rollback(
 
     # 清理文件
     background_tasks.add_task(delete_temp_file, project_code, version_code, lock_code)
+
     # 释放锁
-    background_tasks.add_task(release_lock, current_user, project_code, version_code)
+    background_tasks.add_task(release_lock, current_user, project_code, version_code, lock_code)
 
     return {'code': 0, 'msg': 'ok', 'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code}

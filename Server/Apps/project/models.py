@@ -6,7 +6,7 @@ from .enums import ShareStatus
 class ProjectModel(Model):
     id: int = fields.IntField(primary_key=True, auto_increment=True)
     code: str = fields.CharField(unique=True, max_length=8, default='项目编码')
-    name: str = fields.CharField(max_length=25, description='项目名称')
+    name: str = fields.CharField(max_length=50, description='项目名称')
     owner_id: int = fields.IntField(index=True, description='项目业主ID')
     teamwork_ids: str = fields.CharField(default='', max_length=255, description='协作者ID（逗号分隔)')
     shared: ShareStatus = fields.IntEnumField(ShareStatus, default=ShareStatus.NotShared, description='分项状态')
@@ -30,7 +30,7 @@ class VersionModel(Model):
     id: int = fields.IntField(primary_key=True, auto_increment=True)
     project_code: str = fields.CharField(index=True, max_length=8, description='项目Code')
     code: str = fields.CharField(max_length=25, index=True, default='0', description='版本编码')
-    name: str = fields.CharField(max_length=25, index=True, default='主干', description='版本名称')
+    name: str = fields.CharField(max_length=50, index=True, default='主干', description='版本名称')
     owner_id: int = fields.IntField(index=True, description='版本业主ID')
     teamwork_ids: str = fields.CharField(default='', max_length=255, description='版本协作者ID（逗号分隔)')
     shared: ShareStatus = fields.IntEnumField(ShareStatus, default=ShareStatus.NotShared, description='分项状态')

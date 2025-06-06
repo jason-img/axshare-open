@@ -35,12 +35,12 @@ async def get_version_and_check_lock(current_user: UserModel, project_code: str,
     version_obj = await get_version_by_code(current_user, project_code, version_code)
     # 检查锁
     if version_obj.lock_code != lock_code or version_obj.lock_owner != current_user.uid:
-        raise HTTPException(status.HTTP_403_FORBIDDEN, '获取锁失败')
+        raise HTTPException(status.HTTP_403_FORBIDDEN, f'获取锁失败，你的锁：{lock_code}，当前锁：{version_obj.lock_code}')
 
     return version_obj
 
 
-async def release_lock(current_user: UserModel, project_code: str, version_code: str):
+async def release_lock(current_user: UserModel, project_code: str, version_code: str, lock_code: int):
     # TODO 锁改到redis
     if IS_DEBUG: print('release_lock ->')
 
@@ -52,10 +52,16 @@ async def release_lock(current_user: UserModel, project_code: str, version_code:
         err_msg = '项目版本不存在'
         print(err_msg)
         raise HTTPException(status.HTTP_404_NOT_FOUND, err_msg)
-    version_obj.lock_code = 0
-    version_obj.lock_owner = 0
-    version_obj.modified_by = current_user.uid
-    await version_obj.save()
-    if IS_DEBUG:
-        print('version_obj.lock_code ->', version_obj.lock_code)
-        print('version_obj.lock_owner ->', version_obj.lock_owner)
+    if version_obj.lock_code == lock_code:
+        version_obj.lock_code = 0
+        version_obj.lock_owner = 0
+        version_obj.modified_by = current_user.uid
+        await version_obj.save()
+        if IS_DEBUG:
+            print('version_obj.lock_code ->', version_obj.lock_code)
+            print('version_obj.lock_owner ->', version_obj.lock_owner)
+    elif version_obj.lock_code == 0:
+        print('无需释放锁')
+    else:
+        raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                            f'释放锁失败，你的锁：{lock_code}，当前锁：{version_obj.lock_code}')

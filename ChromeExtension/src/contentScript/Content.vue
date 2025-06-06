@@ -422,7 +422,7 @@ function deleteServer() {
   })
 }
 
-async function onStartSync() {
+async function onStartSync(force_sync) {
   /*
   * 提交表单
   */
@@ -437,7 +437,7 @@ async function onStartSync() {
       syncPercentage.value = 0
       stopSyncFlag = false
       // 获取锁
-      sync_lock_code = await doSyncGetStart()
+      sync_lock_code = await doSyncGetStart(force_sync)
       console.log('sync_lock_code ->', sync_lock_code)
 
       // 基础文件路径
@@ -607,7 +607,7 @@ async function doUpload(_formData) {
   }
 }
 
-async function doSyncGetStart() {
+async function doSyncGetStart(force_sync) {
   /*
   * 开始上传，获取锁id
   */
@@ -616,6 +616,7 @@ async function doSyncGetStart() {
       'project_code': formObj.project['code'],
       'version_code': formObj.version['code'],
       'axure_version': docInfo.axureVersion,
+      'force_sync': !!force_sync,
     })
 
     return res.data.lock_code
@@ -665,18 +666,19 @@ async function onSyncError(e) {
   console.log(e)
 
   await ElMessageBox.confirm(`${e.message}：${JSON.stringify(e.response.data.detail)}`, '错误：已停止同步！', {
-    confirmButtonText: '重试',
+    confirmButtonText: e.response.status === 423 ? '强制同步' : '重试',
     cancelButtonText: '取消',
     type: 'error',
     callback: (action) => {
       doRollback()
       if (action === 'confirm') {
-        onStartSync()
+        onStartSync(e.response.status === 423)
       } else {
         onSyncCanceled()
       }
     },
   })
+
 }
 
 
