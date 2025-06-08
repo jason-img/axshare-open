@@ -933,7 +933,7 @@ function injectIcon() {
         <div class="dialog-footer">
           <el-link style="margin-right: 10px;" @click="cancelAuth">取消授权</el-link>
           <el-button @click="formDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="onStartSync"
+          <el-button type="primary" @click="onStartSync(false)"
                      :disabled="formObj.version === undefined || formObj.version.id === undefined">同步
           </el-button>
         </div>

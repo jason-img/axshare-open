@@ -66,7 +66,7 @@ async def project_create(
     project_obj = await ProjectModel.create(
         code=code,
         name=name,
-        teamwork_ids=current_user.uid,
+        teamwork_ids=f'{current_user.uid}',
         owner_id=current_user.uid,
         modified_by=current_user.uid,
         created_by=current_user.uid,
@@ -79,7 +79,7 @@ async def project_create(
         project_code=project_obj.code,
         owner_id=project_obj.owner_id,
         shared=project_obj.shared,
-        teamwork_ids=project_obj.teamwork_ids,  # 默认当前项目的teamwork_ids
+        teamwork_ids=f'{project_obj.teamwork_ids}',  # 默认当前项目的teamwork_ids
         share_pwd=project_obj.share_pwd,
         axure_version=axure_version,
         disabled=project_obj.disabled,
