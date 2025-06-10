@@ -9,7 +9,7 @@ const isDev = process.env.NODE_ENV === 'development'
 
 // 当前文档Axure 版本
 let docInfo = {
-  axureVersion: -1,
+  axureVersion: 9,
   docTitle: '',
 }
 // 本地start 文件所在路径
