@@ -9,3 +9,4 @@ migrations
 .pyc
 *.bak
 .env
+*.zip
