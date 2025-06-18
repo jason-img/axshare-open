@@ -10,7 +10,7 @@ from fastapi import (
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.templating import Jinja2Templates
 
-from config import ACCESS_TOKEN_EXPIRE_HOURS
+from config import ACCESS_TOKEN_EXPIRE_DAYS
 from .models import UserModel
 from .schemas import UserBaseSchema, TokenSchema
 from .services import (
@@ -26,7 +26,7 @@ router = APIRouter()
 @router.post('/login', response_model=TokenSchema, description='用户登录，获取token')
 async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
     user = await authenticate_user(form_data.username, form_data.password)
-    access_token_expires = timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
+    access_token_expires = timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
     access_token = create_access_token(
         data={'sub': user.username}, expires_delta=access_token_expires
     )
@@ -36,7 +36,7 @@ async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()])
 
 @router.post('/token/refresh', response_model=TokenSchema, description='刷新token')
 def token_refresh(current_user: UserModel = Depends(get_current_active_user)):
-    access_token_expires = timedelta(hours=ACCESS_TOKEN_EXPIRE_HOURS)
+    access_token_expires = timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
     access_token = create_access_token(
         data={'sub': current_user.username}, expires_delta=access_token_expires
     )

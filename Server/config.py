@@ -48,8 +48,8 @@ TokenSchema
 """
 # 获取token的连接 fake
 AUTH_URL: str = GLOBAL_PREFIX + f'/user/login'
-# Token过期时间（小时）
-ACCESS_TOKEN_EXPIRE_HOURS: int = int(os.getenv('ACCESS_TOKEN_EXPIRE_HOURS'))
+# Token过期时间（天）
+ACCESS_TOKEN_EXPIRE_DAYS: int = int(os.getenv('ACCESS_TOKEN_EXPIRE_DAYS'))
 # TokenSchema 加密密钥 openssl rand -hex 32
 SECRET_KEY: str = os.getenv('SECRET_KEY')
 # TokenSchema 加密方式

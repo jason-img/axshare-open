@@ -6,6 +6,7 @@ import { CopyDocument } from '@element-plus/icons-vue'
 import clipboard from 'clipboard'
 
 const isDev = process.env.NODE_ENV === 'development'
+const ACCESS_TOKEN_EXPIRE_DAYS = 7
 
 // 当前文档Axure 版本
 let docInfo = {
@@ -15,7 +16,7 @@ let docInfo = {
 // 本地start 文件所在路径
 let localUrl = '/'
 // 默认服务器地址
-const defaultServer = 'https://ax.pmtoolkit.org'
+const defaultServer = 'https://axshare_preview.yoyoy.top'
 // 服务器字典 {addr: token}
 let serverList = reactive({})
 // 状态标识：表单弹窗显示
@@ -143,8 +144,8 @@ onBeforeMount(async () => {
         if (tokens[key]) {
           const userinfo = getTokenUserinfo(serverList[key])
           // console.log(userinfo['exp'])
-          // console.log(Date.now() / 1000 + 60 * 60 * 24 * 3)
-          if (userinfo['exp'] > Date.now() / 1000 && userinfo['exp'] < Date.now() / 1000 + 60 * 60 * 24 * 3) {
+          // console.log(Date.now() / 1000 + 60 * 60 * 24 * 7)
+          if (userinfo['exp'] > Date.now() / 1000 && userinfo['exp'] < Date.now() / 1000 + 60 * 60 * 24 * ACCESS_TOKEN_EXPIRE_DAYS) {
             refreshToken(key)
           }
         }
