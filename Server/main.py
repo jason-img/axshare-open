@@ -11,15 +11,23 @@ from router import add_router
 
 
 def generate_application() -> FastAPI:
-    _app = FastAPI(
-        debug=config.IS_DEBUG,
-        # openapi_url=config.OPENAPI_URL,
-        # docs_url=config.DOCS_URL,
-        # redoc_url=config.REDOC_URL,
-        # title=config.DOCS_TITLE,
-        # dependencies=[Depends(get_current_active_user)],
-        # description=config.API_DESC,
-    )
+    if config.IS_DEBUG:
+        _app = FastAPI(
+            debug=True,
+            # openapi_url=config.OPENAPI_URL,
+            # docs_url=config.DOCS_URL,
+            # redoc_url=config.REDOC_URL,
+            # title=config.DOCS_TITLE,
+            # dependencies=[Depends(get_current_active_user)],
+            # description=config.API_DESC,
+        )
+    else:
+        _app = FastAPI(
+            debug=False,
+            openapi_url=None,
+            docs_url=None,
+            redoc_url=None
+        )
 
     # 注入logger
     # _app.logger = Logger.make_logger()
