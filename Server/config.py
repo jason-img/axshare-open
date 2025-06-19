@@ -50,6 +50,7 @@ TokenSchema
 AUTH_URL: str = GLOBAL_PREFIX + f'/user/login'
 # Token过期时间（天）
 ACCESS_TOKEN_EXPIRE_DAYS: int = int(os.getenv('ACCESS_TOKEN_EXPIRE_DAYS'))
+ACCESS_TOKEN_EXPIRE_DAYS = ACCESS_TOKEN_EXPIRE_DAYS if ACCESS_TOKEN_EXPIRE_DAYS else 7
 # TokenSchema 加密密钥 openssl rand -hex 32
 SECRET_KEY: str = os.getenv('SECRET_KEY')
 # TokenSchema 加密方式

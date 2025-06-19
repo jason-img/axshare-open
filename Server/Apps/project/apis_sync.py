@@ -18,7 +18,7 @@ from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from config import UPLOAD_DIR
 from .apis_comm import get_version_by_code, get_version_and_check_lock, release_lock
-from .services import link_axure_base_file, rebase_temp_file, delete_temp_file, update_project_sync_date
+from .services import link_axure_base_file, rebase_temp_file, inject_html_file, delete_temp_file, update_project_sync_date
 
 router = APIRouter()
 
@@ -96,9 +96,11 @@ async def sync_success(
     # background_tasks.add_task(rebase_temp_file, project_code, version_code, lock_code, axure_version)
     rebase_temp_file(version_obj, lock_code)
 
+    # 插入js、css
+    inject_html_file(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code), version_obj.name, version_obj.axure_version)
+
     # 将对应版本的Axure plugins、resources 目录链接到项目
-    # background_tasks.add_task(link_axure_base_file, project_code, version_code, axure_version)
-    link_axure_base_file(version_obj)
+    # link_axure_base_file(version_obj)
 
     # 释放锁
     version_obj.lock_code = 0

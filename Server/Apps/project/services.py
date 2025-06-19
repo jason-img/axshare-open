@@ -30,15 +30,10 @@ def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
             break
 
     for item in items:
-        shutil.rmtree(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, item), ignore_errors=True)
+        shutil.rmtree(os.path.join(version_root, item), ignore_errors=True)
 
     # 将最新分支移动到根目录
-    move_dir_to_parent(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, str(lock_code)))
-    # 插入js、css
-    inject_start_html(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, 'start.html'),
-                      version_obj.name,
-                      version_obj.axure_version
-                      )
+    move_dir_to_parent(os.path.join(version_root, str(lock_code)))
 
 
 async def update_project_sync_date(current_user: UserModel, project_code: str) -> None:
@@ -102,21 +97,21 @@ def link_axure_base_file(version_obj: VersionModel) -> None:
                 os.symlink(src, dst)
 
 
-def inject_start_html(filepath: str, html_title: str, axure_version: int = 9) -> None:
+def inject_html_file(version_root: str, html_title: str, axure_version: int = 9) -> None:
     """
     更新版本start.html文件，注入js、css
-    :param filepath: start.html 文件路径
+    :param version_root: 版本根目录
     :param html_title: start.html 文件 previewNotice title
     :param axure_version: Axure 版本
     :return: None
     """
     if IS_DEBUG: print('inject_start_html ->')
 
-    if not os.path.exists(filepath):
-        print('inject_start_html 未注入！文件不存在->', filepath)
+    if not os.path.exists(version_root):
+        print('inject_start_html 未注入！version_root不存在->', version_root)
         return
 
-    with open(filepath, 'r', encoding='utf8') as f:
+    with open(os.path.join(version_root, 'start.html'), 'r', encoding='utf8') as f:
         soup = BeautifulSoup(f, 'html.parser')
 
         # 删除注释标签及其内容
@@ -137,13 +132,20 @@ def inject_start_html(filepath: str, html_title: str, axure_version: int = 9) ->
         js_tag.attrs['src'] = f'/static/js/pmtoolkit_ax{axure_version}.js'
         last_src_tag.insert_after(js_tag)
 
-    with open(filepath, 'w', encoding='utf8') as f:
+    with open(os.path.join(version_root, 'start.html'), 'w', encoding='utf8') as f:
         text = str(soup.prettify()).replace('</link>', '')
         # 添加标题
         text = text.replace('Local Preview', html_title)
         # 替换resources 路径
         text = text.replace('"resources/', f'"/static/AxureRP{axure_version}/resources/')
-        # 替换plugins 路径
-        # text = text.replace('"plugins/', f'"/static/AxureRP{axure_version}/plugins/')
 
+        f.write(text)
+
+    with open(os.path.join(version_root, 'data', 'document.js'), 'r', encoding='utf8') as f:
+        # 替换plugins 路径
+        lines = f.readlines()
+        text = ''.join(lines)
+        text = text.replace('"plugins/', f'"/static/AxureRP{axure_version}/plugins/')
+
+    with open(os.path.join(version_root, 'data', 'document.js'), 'w', encoding='utf8') as f:
         f.write(text)
