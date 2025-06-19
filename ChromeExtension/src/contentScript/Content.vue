@@ -19,6 +19,7 @@ let localUrl = '/'
 const defaultServer = 'https://axshare_preview.yoyoy.top'
 // 服务器字典 {addr: token}
 let serverList = reactive({})
+serverList[defaultServer] = ''
 // 状态标识：表单弹窗显示
 const formDialogVisible = ref(false)
 // 状态标识：项目下拉列表加载中
@@ -60,7 +61,9 @@ const remoteProjectLink = ref('')
 
 // 请求拦截器：携带token进行请求
 axios.interceptors.request.use(config => {
-  config.headers.Authorization = formObj.token ? `Bearer ${formObj.token}` : null
+  if (!config.headers.Authorization) {
+    config.headers.Authorization = formObj.token ? `Bearer ${formObj.token}` : null
+  }
   return config
 })
 
@@ -114,8 +117,8 @@ const formRules = {
 onBeforeMount(async () => {
   // console.log('onBeforeMount')
   // 授权登录后回调原型地址，从url中获取授权的token
-  const matchToken = document.location.href.match(/[?&]pmt_token=([^#&]{10,255})/)
-  if (matchToken) {
+  const matchedUrlToken = document.location.href.match(/[?&]pmt_token=([^#&]{10,255})/)
+  if (matchedUrlToken) {
     const matchServer = document.location.href.match(/[?&]pmt_server=([^#&]{10,255})/)
 
     const serverAddr = matchServer ? matchServer[1] : defaultServer
@@ -124,7 +127,7 @@ onBeforeMount(async () => {
     if (tokens && JSON.stringify(tokens) !== '{}') {
       serverList = reactive(tokens)
     }
-    serverList[serverAddr] = matchToken[1]
+    serverList[serverAddr] = matchedUrlToken[1]
 
     await setTokenStorage()
 
@@ -137,26 +140,30 @@ onBeforeMount(async () => {
     document.location.href = document.location.origin + document.location.pathname
   }
 
-  chrome.storage.sync.get(['tokens'], ({ tokens }) => {
+  chrome.storage.sync.get(['tokens', 'lastServer'], ({ tokens, lastServer }) => {
     if (tokens && JSON.stringify(tokens) !== '{}') {
       serverList = reactive(tokens)
-      for (const key in tokens) {
-        if (tokens[key]) {
-          const userinfo = getTokenUserinfo(serverList[key])
-          // console.log(userinfo['exp'])
-          // console.log(Date.now() / 1000 + 60 * 60 * 24 * 7)
-          if (userinfo['exp'] > Date.now() / 1000 && userinfo['exp'] < Date.now() / 1000 + 60 * 60 * 24 * ACCESS_TOKEN_EXPIRE_DAYS) {
-            refreshToken(key)
+      for (const addr in tokens) {
+        if (tokens[addr]) {
+          const userinfo = getTokenUserinfo(tokens[addr])
+          // TOKEN 有效期小于3天则刷新
+          if (userinfo['exp'] > Date.now() / 1000 && userinfo['exp'] < Date.now() / 1000 + 60 * 60 * 24 * 3) {
+            refreshToken(addr, tokens[addr])
           }
         }
       }
     }
 
-    const _map = new Map(Object.entries(serverList))
-    const _server = _map.keys().next().value
-    if (_server) {
-      formObj.server = _server
-      formObj.token = _map.get(_server)
+    if (serverList.hasOwnProperty(lastServer)) {
+      formObj.server = lastServer
+      formObj.token = serverList[lastServer]
+    } else {
+      const _map = new Map(Object.entries(serverList))
+      const _server = _map.keys().next().value
+      if (_server) {
+        formObj.server = _server
+        formObj.token = _map.get(_server)
+      }
     }
   })
 })
@@ -186,16 +193,20 @@ function getTokenUserinfo(token) {
   const strings = token.split('.')
   // {username: 'jason', exp: 1736384828}
   // return JSON.parse(decodeURIComponent(escape(window.atob(strings[1].replace(/-/g, '+').replace(/_/g, '/')))))
+  // window.atob() 对经过 Base64 编码的字符串进行解码
   return JSON.parse(window.atob(strings[1]))
 }
 
 
-async function refreshToken(serverAddr) {
+async function refreshToken(serverAddr, token) {
   /*
   * 刷新token
   */
-  axios.post(`${serverAddr}/api/user/token/refresh`).then(res => {
-    // console.log(`refreshToken：${serverAddr} ->`, res.data)
+  axios.post(`${serverAddr}/api/user/token/refresh`,
+    null,
+    { headers: { Authorization: `Bearer ${token}` } },
+  ).then(res => {
+    console.log(`refreshToken：${serverAddr} ->`, res.data)
     serverList[serverAddr] = res.data['access_token']
   }).catch(e => {
     console.log(`刷新Token失败：${serverAddr} ->`, e)
@@ -203,7 +214,6 @@ async function refreshToken(serverAddr) {
 
   await setTokenStorage()
 }
-
 
 async function setTokenStorage() {
   /*
@@ -222,6 +232,8 @@ function onServerChanged() {
       formObj.token = serverList[formObj.server]
       projectList.value = []
       formObj.project = {}
+      // 更新【最近选择的服务器】
+      chrome.storage.sync.set({ lastServer: formObj.server })
     }
   })
 }

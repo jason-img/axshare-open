@@ -28,28 +28,21 @@ function getTokenUserinfo(token) {
   return JSON.parse(window.atob(strings[1]))
 }
 
+function showStorage() {
+  chrome.storage.sync.get(['tokens', 'lastServer'], ({ tokens, lastServer }) => {
+    console.log('showStorage')
+    console.log('tokens ->', tokens)
+    console.log('lastServer ->', lastServer)
+  })
+}
+
 onMounted(() => {
   console.log('onMounted')
 })
 
 onBeforeMount(() => {
   console.log('onBeforeMount')
-  chrome.storage.sync.get(['tokens'], ({ tokens }) => {
-    console.log(tokens)
-    if (tokens && JSON.stringify(tokens) !== '{}') {
-      serverList = reactive(tokens)
-      console.log(serverList)
-      for (const key in tokens) {
-        if (tokens[key]) {
-          const userinfo = getTokenUserinfo(serverList[key])
-          console.log(userinfo)
-        }
-      }
-      const _map = new Map(Object.entries(serverList))
-      const _server = _map.keys().next().value
-      console.log(_server)
-    }
-  })
+  showStorage()
 })
 </script>
 
@@ -66,7 +59,7 @@ onBeforeMount(() => {
       <button @click="clearStorage">Clear Storage</button>
     </p>
     <p>
-      <button @click="showTokens">showTokens</button>
+      <button @click="showStorage">showTokens</button>
     </p>
 
     <div v-if="serverList">
