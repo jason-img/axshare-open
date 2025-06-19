@@ -1,10 +1,14 @@
 import os
 import shutil
+from datetime import datetime
+
 from bs4 import BeautifulSoup, Comment
 
 from Utils.utils import move_dir_to_parent
 from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE, IS_DEBUG
+from .apis_comm import get_project_by_code
 from .models import VersionModel
+from Apps.user.models import UserModel
 
 
 def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
@@ -35,6 +39,15 @@ def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
                       version_obj.name,
                       version_obj.axure_version
                       )
+
+
+async def update_project_sync_date(current_user: UserModel, project_code: str) -> None:
+    """
+    更新项目的最近同步时间
+    """
+    project = await get_project_by_code(current_user, project_code)
+    project.last_sync_date = datetime.now()
+    await project.save()
 
 
 def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> None:

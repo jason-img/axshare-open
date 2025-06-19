@@ -5,7 +5,7 @@ from .models import ProjectModel, VersionModel
 from Apps.user.models import UserModel
 
 
-async def get_project_by_code(current_user: UserModel, project_code: str):
+async def get_project_by_code(current_user: UserModel, project_code: str) -> ProjectModel:
     if IS_DEBUG: print('get_project_by_code ->')
 
     project_obj = await ProjectModel.get(code=project_code)

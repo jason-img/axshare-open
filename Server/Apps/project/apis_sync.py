@@ -18,7 +18,7 @@ from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from config import UPLOAD_DIR
 from .apis_comm import get_version_by_code, get_version_and_check_lock, release_lock
-from .services import link_axure_base_file, rebase_temp_file, delete_temp_file
+from .services import link_axure_base_file, rebase_temp_file, delete_temp_file, update_project_sync_date
 
 router = APIRouter()
 
@@ -85,7 +85,7 @@ async def sync_success(
         axure_version: int = Body(),
         lock_code: int = Body(),
         current_user: UserModel = Depends(get_current_active_user),
-        # background_tasks: BackgroundTasks
+        background_tasks: BackgroundTasks
 ):
     # 检查锁
     version_obj = await get_version_and_check_lock(current_user, project_code, version_code, lock_code)
@@ -106,6 +106,9 @@ async def sync_success(
 
     version_obj.modified_by = current_user.uid
     await version_obj.save()
+
+    # 更新项目的同步时间
+    background_tasks.add_task(update_project_sync_date, current_user, project_code)
 
     return {'code': 0, 'msg': 'ok', 'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code}
 

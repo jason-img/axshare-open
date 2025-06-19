@@ -12,6 +12,7 @@ class ProjectModel(Model):
     shared: ShareStatus = fields.IntEnumField(ShareStatus, default=ShareStatus.NotShared, description='分项状态')
     share_pwd: str = fields.CharField(null=True, max_length=25, description='分享密码')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')
+    last_sync_date = fields.DatetimeField(auto_now_add=True, description='最新同步原型时间')
     modified_by: int = fields.IntField(index=True, description='最近修改用户ID')
     modified_at = fields.DatetimeField(auto_now=True, description='最新修改时间')
     created_by: int = fields.IntField(index=True, description='创建用户ID')
@@ -20,7 +21,7 @@ class ProjectModel(Model):
     class Meta:
         table = "projects"
         table_description = "原型项目表"
-        ordering = ["-modified_at"]
+        ordering = ["-last_sync_date"]
 
     def __str__(self):
         return self.name
