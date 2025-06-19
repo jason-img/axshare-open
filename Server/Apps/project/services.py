@@ -141,4 +141,9 @@ def inject_start_html(filepath: str, html_title: str, axure_version: int = 9) ->
         text = str(soup.prettify()).replace('</link>', '')
         # 添加标题
         text = text.replace('Local Preview', html_title)
+        # 替换resources 路径
+        text = text.replace('"resources/', f'"/static/AxureRP{axure_version}/resources/')
+        # 替换plugins 路径
+        # text = text.replace('"plugins/', f'"/static/AxureRP{axure_version}/plugins/')
+
         f.write(text)
