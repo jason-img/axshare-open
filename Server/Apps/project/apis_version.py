@@ -43,7 +43,7 @@ async def version_list(
 where project_code='{project_code}'
   and (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$')
  {name_query}{code_query}{disabled_query}
-order by modified_at desc;"""
+order by modified_at desc limit 50;"""
 
     if config.IS_DEBUG: print(query)
 

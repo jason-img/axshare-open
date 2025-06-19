@@ -36,7 +36,7 @@ async def project_list(
 
     query = f"""select * from projects 
 where (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$'){name_query}{disabled_query}
-order by last_sync_date desc;"""
+order by last_sync_date desc limit 50;"""
 
     if config.IS_DEBUG: print(query)
 
