@@ -232,6 +232,7 @@ function onServerChanged() {
       formObj.token = serverList[formObj.server]
       projectList.value = []
       formObj.project = {}
+      formObj.version = {}
       // 更新【最近选择的服务器】
       chrome.storage.sync.set({ lastServer: formObj.server })
     }
@@ -829,9 +830,8 @@ function injectIcon() {
               :value="key"
             >
               <span style="float: left">{{ key }}</span>
-              <span v-if="!serverList[key]"
-                    style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
-                未授权</span>
+              <span v-if="!serverList[key]" style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">未授权</span>
+              <el-link v-else style="float: right; font-size: 13px;" @click="cancelAuth">取消授权</el-link>
             </el-option>
             <template #footer>
               <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true">新增服务器</el-button>
@@ -851,9 +851,7 @@ function injectIcon() {
         </el-form-item>
         <el-form-item v-if="!formObj.token" label-width="140px">
           <el-button type="primary" @click="goAuth">去授权</el-button>
-          <el-link style="margin-left:5px"
-                   @click="deleteServer">删除服务器
-          </el-link>
+          <el-link style="margin-left:5px" @click="deleteServer">删除服务器</el-link>
         </el-form-item>
         <template v-else>
           <el-form-item label="项目" label-width="140px" prop="project">
@@ -879,8 +877,8 @@ function injectIcon() {
                 <span style="float: left">{{ project.name }}</span>
               </el-option>
               <template #footer>
-                <el-button v-if="!isAdding" text bg size="small"
-                           @click="isAdding = true;addingText=docInfo.docTitle">新增项目
+                <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true;addingText=docInfo.docTitle">
+                  新增项目
                 </el-button>
                 <template v-else>
                   <el-input
@@ -944,7 +942,7 @@ function injectIcon() {
       </el-form>
       <template #footer v-if="formObj.token">
         <div class="dialog-footer">
-          <el-link style="margin-right: 10px;" @click="cancelAuth">取消授权</el-link>
+          <el-link style="margin-right: 10px;float: left;" @click="cancelAuth">取消授权</el-link>
           <el-button @click="formDialogVisible = false">取消</el-button>
           <el-button type="primary" @click="onStartSync(false)"
                      :disabled="formObj.version === undefined || formObj.version.id === undefined">同步

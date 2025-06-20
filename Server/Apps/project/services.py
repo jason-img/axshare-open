@@ -1,4 +1,5 @@
 import os
+import glob
 import shutil
 from datetime import datetime
 
@@ -111,7 +112,7 @@ def inject_html_file(version_root: str, html_title: str, axure_version: int = 9)
         print('inject_start_html 未注入！version_root不存在->', version_root)
         return
 
-    with open(os.path.join(version_root, 'start.html'), 'r', encoding='utf8') as f:
+    with open(os.path.join(version_root, 'start.html'), 'r+', encoding='utf8') as f:
         soup = BeautifulSoup(f, 'html.parser')
 
         # 删除注释标签及其内容
@@ -132,20 +133,33 @@ def inject_html_file(version_root: str, html_title: str, axure_version: int = 9)
         js_tag.attrs['src'] = f'/static/js/pmtoolkit_ax{axure_version}.js'
         last_src_tag.insert_after(js_tag)
 
-    with open(os.path.join(version_root, 'start.html'), 'w', encoding='utf8') as f:
         text = str(soup.prettify()).replace('</link>', '')
         # 添加标题
         text = text.replace('Local Preview', html_title)
-        # 替换resources 路径
-        text = text.replace('"resources/', f'"/static/AxureRP{axure_version}/resources/')
+
+        # 将指针移回文件开头
+        f.seek(0)
 
         f.write(text)
 
-    with open(os.path.join(version_root, 'data', 'document.js'), 'r', encoding='utf8') as f:
-        # 替换plugins 路径
-        lines = f.readlines()
-        text = ''.join(lines)
-        text = text.replace('"plugins/', f'"/static/AxureRP{axure_version}/plugins/')
+        # 截断多余内容（如果新内容比原内容短）
+        f.truncate()
 
-    with open(os.path.join(version_root, 'data', 'document.js'), 'w', encoding='utf8') as f:
-        f.write(text)
+    filelist = glob.glob('*.html', root_dir=version_root)
+    filelist.append(os.path.join('data', 'document.js'))
+
+    for file in filelist:
+        with open(os.path.join(version_root, file), 'r+', encoding='utf8') as f:
+            text = f.read()
+
+            # 替换resources、plugins 路径
+            text = text.replace('"resources/', f'"/static/AxureRP{axure_version}/resources/')
+            text = text.replace('"plugins/', f'"/static/AxureRP{axure_version}/plugins/')
+
+            # 将指针移回文件开头
+            f.seek(0)
+
+            f.write(text)
+
+            # 截断多余内容（如果新内容比原内容短）
+            f.truncate()

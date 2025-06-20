@@ -39,6 +39,7 @@ class VersionModel(Model):
     axure_version: int = fields.IntField(null=True, description='项目Axure版本')
     lock_code: int = fields.BigIntField(default=0, index=True, description='锁定码')
     lock_owner: int = fields.IntField(default=0, index=True, description='锁定用户')
+    last_sync_lock_code: int = fields.BigIntField(default=0, index=True, description='最近一次更新使用的锁定码')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')
     modified_by: int = fields.IntField(index=True, description='最近修改用户ID')
     modified_at = fields.DatetimeField(auto_now=True, description='最新修改时间')
