@@ -1,10 +1,10 @@
 <script setup lang="js">
 // import { onMounted, ref, reactive, onBeforeMount, watch } from 'vue'
 import { ElMessage } from 'element-plus'
-import { onBeforeMount, onMounted, reactive } from 'vue'
+import { onBeforeMount, onMounted, ref } from 'vue'
 
 // 服务器字典 {addr: token}
-let serverList = reactive({})
+let serverList = ref({})
 
 function clearStorage() {
   chrome.storage.sync.clear().then(() => {
@@ -30,6 +30,11 @@ function getTokenUserinfo(token) {
 
 function showStorage() {
   chrome.storage.sync.get(['tokens', 'lastServer'], ({ tokens, lastServer }) => {
+    if (tokens && JSON.stringify(tokens) !== '{}') {
+      console.log('serverList before update->', serverList.value)
+      serverList.value = ref(tokens)
+      console.log('serverList after update->', serverList.value)
+    }
     console.log('showStorage')
     console.log('tokens ->', tokens)
     console.log('lastServer ->', lastServer)
@@ -63,7 +68,7 @@ onBeforeMount(() => {
     </p>
 
     <div v-if="serverList">
-      <p v-for="(value, key, index) in serverList" :key="key">{{ value }}, {{ key }}, {{ index }}</p>
+      <p v-for="(value, key, index) in serverList.value" :key="key">{{ index }}, {{ key }}, {{ value }}</p>
     </div>
 
   </main>
