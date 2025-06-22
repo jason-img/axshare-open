@@ -1,23 +1,33 @@
 <script setup lang="js">
-// import { onMounted, ref, reactive, onBeforeMount, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { DeleteFilled } from '@element-plus/icons-vue'
 import { onBeforeMount, onMounted, ref } from 'vue'
 
 // 服务器字典 {addr: token}
 let serverList = ref({})
 
 function clearStorage() {
-  chrome.storage.sync.clear().then(() => {
-    ElMessage({
-      message: '清除成功',
-      type: 'success',
-    })
-  }).catch(e => {
-    console.log('清除失败 ->', e)
-    ElMessage({
-      message: '清除失败 -> ' + e,
-      type: 'error',
-    })
+  ElMessageBox.confirm(`确定要清除全部服务器吗？`, '清除服务器', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'error',
+    callback: (action) => {
+      if (action === 'confirm') {
+        chrome.storage.sync.clear().then(() => {
+          ElMessage({
+            message: '清除成功',
+            type: 'success',
+          })
+          getServers()
+        }).catch(e => {
+          console.log('清除失败 ->', e)
+          ElMessage({
+            message: '清除失败 -> ' + e,
+            type: 'error',
+          })
+        })
+      }
+    },
   })
 }
 
@@ -28,16 +38,37 @@ function getTokenUserinfo(token) {
   return JSON.parse(window.atob(strings[1]))
 }
 
-function showStorage() {
+function getServers() {
   chrome.storage.sync.get(['tokens', 'lastServer'], ({ tokens, lastServer }) => {
     if (tokens && JSON.stringify(tokens) !== '{}') {
-      console.log('serverList before update->', serverList.value)
-      serverList.value = ref(tokens)
-      console.log('serverList after update->', serverList.value)
+      serverList.value = tokens
+    } else {
+      serverList.value = {}
     }
-    console.log('showStorage')
-    console.log('tokens ->', tokens)
-    console.log('lastServer ->', lastServer)
+  })
+}
+
+function logout(server) {
+  ElMessageBox.confirm(`确定要删除【${server}】吗？`, '删除服务器', {
+    confirmButtonText: '确定',
+    cancelButtonText: '取消',
+    type: 'error',
+    callback: (action) => {
+      if (action === 'confirm') {
+        chrome.storage.sync.get(['tokens'], ({ tokens }) => {
+          if (tokens && JSON.stringify(tokens) !== '{}') {
+            serverList.value = tokens
+            delete serverList.value[server]
+            chrome.storage.sync.set({ tokens: serverList.value }).then(() => {
+              ElMessage({
+                message: '删除除成功',
+                type: 'success',
+              })
+            })
+          }
+        })
+      }
+    },
   })
 }
 
@@ -47,30 +78,30 @@ onMounted(() => {
 
 onBeforeMount(() => {
   console.log('onBeforeMount')
-  showStorage()
+  getServers()
 })
 </script>
 
 <template>
-  <main>
+  <main style="min-width: 15rem;">
     <h3>AxShare Open</h3>
-    <div class="calc">
-      <button>-</button>
-      <label>123</label>
-      <button>+</button>
+
+    <div v-if="Object.keys(serverList).length !== 0">
+      <h4>Server List</h4>
+      <p v-for="(value, key, index) in serverList">
+        {{ key }}
+        <a @click="logout(key)" style="margin: 0">
+          <el-icon class="close-icon">
+            <DeleteFilled />
+          </el-icon>
+        </a>
+      </p>
+      <p style="margin-top: 25px">
+        <el-button @click="clearStorage">Clear Servers</el-button>
+      </p>
     </div>
 
-    <p>
-      <button @click="clearStorage">Clear Storage</button>
-    </p>
-    <p>
-      <button @click="showStorage">showTokens</button>
-    </p>
-
-    <div v-if="serverList">
-      <p v-for="(value, key, index) in serverList.value" :key="key">{{ index }}, {{ key }}, {{ value }}</p>
-    </div>
-
+    <p v-else>没有登录任何服务器</p>
   </main>
 </template>
 
@@ -103,7 +134,6 @@ onBeforeMount(() => {
 }
 
 body {
-  min-width: 20rem;
   color-scheme: light dark;
 }
 
@@ -122,36 +152,18 @@ h3 {
   margin: 2rem auto;
 }
 
-.calc {
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  margin: 2rem;
+.close-icon {
+  color: darkred;
+}
 
-  > button {
-    font-size: 1rem;
-    padding: 0.5rem 1rem;
-    border: 1px solid #42b983;
-    border-radius: 0.25rem;
-    background-color: transparent;
-    color: #42b983;
-    cursor: pointer;
-    outline: none;
-
-    width: 3rem;
-    margin: 0 auto;
-  }
-
-  > label {
-    font-size: 1.5rem;
-    margin: 0 1rem;
-  }
+.close-icon:hover {
+  cursor: pointer;
+  color: #42b983;
 }
 
 a {
-  font-size: 0.5rem;
   margin: 0.5rem;
-  color: #cccccc;
+  color: #333333;
   text-decoration: none;
 }
 </style>
