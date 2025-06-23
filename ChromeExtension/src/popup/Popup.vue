@@ -83,16 +83,14 @@ onBeforeMount(() => {
 </script>
 
 <template>
-  <main style="min-width: 16rem;">
+  <main style="min-width: 15rem;">
     <h3>AxShare Open</h3>
 
     <div v-if="Object.keys(serverList).length !== 0">
       <h4>Server List</h4>
       <p v-for="(value, key, index) in serverList">
-        <el-link :href="key" target="_blank" style="margin: 0">{{ key }}</el-link>
-        <a @click="logout(key)" style="margin: 0">
-          <el-icon class="close-icon"><DeleteFilled /></el-icon>
-        </a>
+        <a class="server-link" :href="key" target="_blank" style="margin: 0">{{ key }}</a>
+        <el-icon class="close-icon" @click="logout(key)" ><DeleteFilled /></el-icon>
       </p>
       <p style="margin-top: 25px">
         <el-button @click="clearStorage" size="small">Clear All</el-button>
@@ -144,6 +142,10 @@ h3 {
   font-weight: 200;
   line-height: 1.2rem;
   margin: 2rem auto;
+}
+
+.server-link:hover {
+  color: #42b983;
 }
 
 .close-icon {

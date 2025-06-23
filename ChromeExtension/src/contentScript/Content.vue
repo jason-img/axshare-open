@@ -988,7 +988,7 @@ function injectIcon() {
           </a>
         </el-text>
         <el-text class="success-tips" v-else>本项目未开启分享，仅本人与协作则可访问
-          <a :href="`${remoteProjectLink}?action=share`">开启分享</a>
+          <a :href="`${remoteProjectLink}?action=share`" target="_blank">开启分享</a>
         </el-text>
       </template>
       <template #footer>
