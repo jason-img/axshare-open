@@ -864,11 +864,11 @@ function injectIcon() {
               </template>
             </el-select>
           </el-form-item>
-          <el-form-item v-if="!formObj.token" label-width="140px">
+          <el-form-item v-if="formObj.server && !formObj.token" label-width="140px">
             <el-button type="primary" @click="goAuth">去授权</el-button>
             <el-link style="margin-left:5px" @click="deleteServer">删除服务器</el-link>
           </el-form-item>
-          <template v-else>
+          <template v-if="formObj.token" >
             <el-form-item label="项目" label-width="140px" prop="project">
               <el-select
                 v-model="formObj.project"
@@ -1002,7 +1002,7 @@ function injectIcon() {
       <el-text>当前原型已分享到AxShareOpen，确定要继续分享吗？</el-text>
       <div class="dialog-footer" style="margin-top: 30px;">
         <el-button @click="serviceDialogVisible = false">取消</el-button>
-        <el-button @click="serviceDialogVisible = false; formDialogVisible = true">继续</el-button>
+        <el-button @click="serviceDialogVisible = false; formDialogVisible = true" type="primary">继续</el-button>
       </div>
     </el-dialog>
   </div>
