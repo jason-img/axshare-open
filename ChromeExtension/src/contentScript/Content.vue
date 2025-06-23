@@ -129,7 +129,7 @@ onBeforeMount(async () => {
     }
     serverList[serverAddr] = matchedUrlToken[1]
 
-    await setTokenStorage()
+    setTokenStorage()
 
     ElMessage({
       message: '授权成功',
@@ -146,7 +146,12 @@ onBeforeMount(async () => {
       for (const addr in tokens) {
         if (tokens[addr]) {
           const userinfo = getTokenUserinfo(tokens[addr])
+          // console.log('userinfo ->', userinfo)
+          // console.log('addr ->', addr)
+          // console.log('token ->', tokens[addr])
           // TOKEN 有效期小于3天则刷新
+          // console.log('userinfo[\'exp\'] > Date.now() / 1000 ->', userinfo['exp'] > Date.now() / 1000)
+          // console.log('userinfo[\'exp\'] < Date.now() / 1000 + 60 * 60 * 24 * 3 ->', userinfo['exp'] < Date.now() / 1000 + 60 * 60 * 24 * 3)
           if (userinfo['exp'] > Date.now() / 1000 && userinfo['exp'] < Date.now() / 1000 + 60 * 60 * 24 * 3) {
             refreshToken(addr, tokens[addr])
           }
@@ -208,18 +213,21 @@ async function refreshToken(serverAddr, token) {
   ).then(res => {
     console.log(`refreshToken：${serverAddr} ->`, res.data)
     serverList[serverAddr] = res.data['access_token']
+    // console.log('serverList ->', serverList)
+    setTokenStorage()
   }).catch(e => {
     console.log(`刷新Token失败：${serverAddr} ->`, e)
   })
 
-  await setTokenStorage()
+
 }
 
-async function setTokenStorage() {
+function setTokenStorage() {
   /*
   * 将服务器token 保存到storage
   */
-  await chrome.storage.sync.set({ tokens: serverList })
+  // console.log('setTokenStorage')
+  chrome.storage.sync.set({ tokens: serverList })
 }
 
 
