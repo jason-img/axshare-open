@@ -59,6 +59,9 @@ let uploadCount = 0
 // 项目链接
 const remoteProjectLink = ref('')
 
+// 状态标识：服务弹窗显示
+const serviceDialogVisible = ref(false)
+
 // 请求拦截器：携带token进行请求
 axios.interceptors.request.use(config => {
   if (!config.headers.Authorization) {
@@ -189,7 +192,6 @@ onMounted(() => {
 
   // 发送消息
   chrome.runtime.sendMessage({ type: 'getDocInfo' })
-
   injectIcon()
 })
 
@@ -778,7 +780,11 @@ function onIconClicked() {
   /*
   * 点击Icon 图标，显示同步弹窗
   */
-  formDialogVisible.value = true
+  if (docInfo.isAxShareOpen) {
+    serviceDialogVisible.value = true
+  } else {
+    formDialogVisible.value = true
+  }
 }
 
 function injectIcon() {
@@ -811,83 +817,39 @@ function injectIcon() {
 
 <template>
   <div class="axshare-root">
-    <el-dialog title="原型同步" width="600" v-model="formDialogVisible">
-      <el-form
-        ref="ruleFormRef"
-        :model="formObj"
-        :rules="formRules"
-        label-width="auto"
-        class="demo-ruleForm"
-        status-icon
-      >
-        <el-form-item label="服务器地址" label-width="140px" prop="server">
-          <el-select
-            v-model="formObj.server"
-            filterable
-            allow-create
-            default-first-option
-            :reserve-keyword="true"
-            :validate-event="false"
-            placeholder="请选择或输入，例如：https://exmple.com:8080"
-            @change="onServerChanged"
-          >
-            <el-option
-              v-for="(value, key, index) in serverList"
-              :key="key"
-              :label="key"
-              :value="key"
-            >
-              <span style="float: left">{{ key }}</span>
-              <span v-if="!serverList[key]" style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">未授权</span>
-              <el-link v-else style="float: right; font-size: 13px;" @click="cancelAuth">取消授权</el-link>
-            </el-option>
-            <template #footer>
-              <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true">新增服务器</el-button>
-              <template v-else>
-                <el-input
-                  v-model="addingText"
-                  class="option-input"
-                  placeholder="请输入项目名称"
-                  size="small"
-                  style="margin-bottom: 5px;"
-                />
-                <el-button type="primary" size="small" @click="onAddServerConfirm">确认</el-button>
-                <el-button size="small" @click="clearAddingState">取消</el-button>
-              </template>
-            </template>
-          </el-select>
-        </el-form-item>
-        <el-form-item v-if="!formObj.token" label-width="140px">
-          <el-button type="primary" @click="goAuth">去授权</el-button>
-          <el-link style="margin-left:5px" @click="deleteServer">删除服务器</el-link>
-        </el-form-item>
-        <template v-else>
-          <el-form-item label="项目" label-width="140px" prop="project">
+    <el-dialog title="AxShareOpen 原型同步" width="600" v-model="formDialogVisible">
+        <el-form
+          ref="ruleFormRef"
+          :model="formObj"
+          :rules="formRules"
+          label-width="auto"
+          class="demo-ruleForm"
+          status-icon
+        >
+          <el-form-item label="服务器地址" label-width="140px" prop="server">
             <el-select
-              v-model="formObj.project"
-              placeholder="请选择或新增项目"
+              v-model="formObj.server"
               filterable
-              remote
-              clearable
+              allow-create
               default-first-option
-              remote-show-suffix
-              :remote-method="getRemoteProjects"
-              :loading="loadingProject"
-              value-key="code"
+              :reserve-keyword="true"
+              :validate-event="false"
+              placeholder="请选择或输入，例如：https://exmple.com:8080"
+              @change="onServerChanged"
             >
               <el-option
-                v-for="project in projectList"
-                :key="project.id"
-                :label="project.name"
-                :value="project"
-                :disabled="project.disabled === true"
+                v-for="(value, key, index) in serverList"
+                :key="key"
+                :label="key"
+                :value="key"
               >
-                <span style="float: left">{{ project.name }}</span>
+                <span style="float: left">{{ key }}</span>
+                <span v-if="!serverList[key]"
+                      style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">未授权</span>
+                <el-link v-else style="float: right; font-size: 13px;" @click="cancelAuth">取消授权</el-link>
               </el-option>
               <template #footer>
-                <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true;addingText=docInfo.docTitle">
-                  新增项目
-                </el-button>
+                <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true">新增服务器</el-button>
                 <template v-else>
                   <el-input
                     v-model="addingText"
@@ -896,67 +858,113 @@ function injectIcon() {
                     size="small"
                     style="margin-bottom: 5px;"
                   />
-                  <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                  <el-button type="primary" size="small" @click="onAddServerConfirm">确认</el-button>
                   <el-button size="small" @click="clearAddingState">取消</el-button>
                 </template>
               </template>
             </el-select>
           </el-form-item>
-          <el-form-item label="版本" label-width="140px" prop="version">
-            <el-select
-              v-model="formObj.version"
-              placeholder="请选择或新增版本"
-              filterable
-              remote
-              clearable
-              default-first-option
-              remote-show-suffix
-              :remote-method="getRemoteVersions"
-              :loading="loadingVersion"
-              value-key="id"
-            >
-              <el-option
-                v-for="version in versionList"
-                :key="version.id"
-                :label="version.name"
-                :value="version"
-                :disabled="version.disabled === true || (version.axure_version && version.axure_version !== docInfo.axureVersion)"
+          <el-form-item v-if="!formObj.token" label-width="140px">
+            <el-button type="primary" @click="goAuth">去授权</el-button>
+            <el-link style="margin-left:5px" @click="deleteServer">删除服务器</el-link>
+          </el-form-item>
+          <template v-else>
+            <el-form-item label="项目" label-width="140px" prop="project">
+              <el-select
+                v-model="formObj.project"
+                placeholder="请选择或新增项目"
+                filterable
+                remote
+                clearable
+                default-first-option
+                remote-show-suffix
+                :remote-method="getRemoteProjects"
+                :loading="loadingProject"
+                value-key="code"
               >
-                <span style="float: left">{{ version.name }}</span>
-                <span v-if="version.axure_version && version.axure_version !== docInfo.axureVersion"
-                      style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
+                <el-option
+                  v-for="project in projectList"
+                  :key="project.id"
+                  :label="project.name"
+                  :value="project"
+                  :disabled="project.disabled === true"
+                >
+                  <span style="float: left">{{ project.name }}</span>
+                </el-option>
+                <template #footer>
+                  <el-button v-if="!isAdding" text bg size="small" @click="isAdding = true;addingText=docInfo.docTitle">
+                    新增项目
+                  </el-button>
+                  <template v-else>
+                    <el-input
+                      v-model="addingText"
+                      class="option-input"
+                      placeholder="请输入项目名称"
+                      size="small"
+                      style="margin-bottom: 5px;"
+                    />
+                    <el-button type="primary" size="small" @click="onAddProjectConfirm">确认</el-button>
+                    <el-button size="small" @click="clearAddingState">取消</el-button>
+                  </template>
+                </template>
+              </el-select>
+            </el-form-item>
+            <el-form-item label="版本" label-width="140px" prop="version">
+              <el-select
+                v-model="formObj.version"
+                placeholder="请选择或新增版本"
+                filterable
+                remote
+                clearable
+                default-first-option
+                remote-show-suffix
+                :remote-method="getRemoteVersions"
+                :loading="loadingVersion"
+                value-key="id"
+              >
+                <el-option
+                  v-for="version in versionList"
+                  :key="version.id"
+                  :label="version.name"
+                  :value="version"
+                  :disabled="version.disabled === true || (version.axure_version && version.axure_version !== docInfo.axureVersion)"
+                >
+                  <span style="float: left">{{ version.name }}</span>
+                  <span v-if="version.axure_version && version.axure_version !== docInfo.axureVersion"
+                        style="float: right; color: var(--el-text-color-secondary); font-size: 13px;">
               RP {{ version.axure_version }}
               </span>
-              </el-option>
-              <template #footer>
-                <el-button v-if="!isAdding" text bg size="small"
-                           @click="isAdding = true;addingText=docInfo.docTitle">新增版本
-                </el-button>
-                <template v-else>
-                  <el-input
-                    v-model="addingText"
-                    class="option-input"
-                    placeholder="请输入版本名称"
-                    size="small"
-                    style="margin-bottom: 5px;"
-                  />
-                  <el-button type="primary" size="small" @click="onAddVersionConfirm">确认</el-button>
-                  <el-button size="small" @click="clearAddingState">取消</el-button>
+                </el-option>
+                <template #footer>
+                  <el-button v-if="!isAdding" text bg size="small"
+                             @click="isAdding = true;addingText=docInfo.docTitle">新增版本
+                  </el-button>
+                  <template v-else>
+                    <el-input
+                      v-model="addingText"
+                      class="option-input"
+                      placeholder="请输入版本名称"
+                      size="small"
+                      style="margin-bottom: 5px;"
+                    />
+                    <el-button type="primary" size="small" @click="onAddVersionConfirm">确认</el-button>
+                    <el-button size="small" @click="clearAddingState">取消</el-button>
+                  </template>
                 </template>
-              </template>
-            </el-select>
-          </el-form-item>
+              </el-select>
+            </el-form-item>
+          </template>
+        </el-form>
+        <template #footer v-if="formObj.token">
+          <div class="dialog-footer">
+            <el-link style="margin-right: 10px;float: left;" @click="cancelAuth">取消授权</el-link>
+            <el-button @click="formDialogVisible = false">取消</el-button>
+            <el-button type="primary" @click="onStartSync(false)"
+                       :disabled="formObj.version === undefined || formObj.version.id === undefined">同步
+            </el-button>
+
+          </div>
         </template>
-      </el-form>
-      <template #footer v-if="formObj.token">
-        <div class="dialog-footer">
-          <el-link style="margin-right: 10px;float: left;" @click="cancelAuth">取消授权</el-link>
-          <el-button @click="formDialogVisible = false">取消</el-button>
-          <el-button type="primary" @click="onStartSync(false)"
-                     :disabled="formObj.version === undefined || formObj.version.id === undefined">同步
-          </el-button>
-        </div>
-      </template>
     </el-dialog>
     <el-dialog
       v-model="syncDialogVisible"
@@ -989,6 +997,13 @@ function injectIcon() {
           <el-button v-else type="primary" @click="syncDialogVisible = false">完成</el-button>
         </div>
       </template>
+    </el-dialog>
+    <el-dialog title="AxShareOpen" width="600" v-model="serviceDialogVisible">
+      <el-text>当前原型已分享到AxShareOpen，确定要继续分享吗？</el-text>
+      <div class="dialog-footer" style="margin-top: 30px;">
+        <el-button @click="serviceDialogVisible = false">取消</el-button>
+        <el-button @click="serviceDialogVisible = false; formDialogVisible = true">继续</el-button>
+      </div>
     </el-dialog>
   </div>
 </template>

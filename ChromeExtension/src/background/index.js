@@ -46,6 +46,7 @@ function getDocInfo() {
                 axureVersion: rp_version,
                 isPreview: !!window.PREVIEW_INFO,
                 isAxshare: !!window.$axure.player.settings.isAxshare,
+                isAxShareOpen: !!window.$axure.isAxShareOpen,
                 currentNodeUrl: window.currentNodeUrl,
                 allNodeUrls: window.allNodeUrls,
                 docTitle: window.PREVIEW_INFO ? window.PREVIEW_INFO.fileName : null,
