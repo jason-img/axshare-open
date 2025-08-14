@@ -7,6 +7,7 @@ from fastapi import (
     Depends,
     status
 )
+from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.templating import Jinja2Templates
 
@@ -34,6 +35,12 @@ async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()])
     return TokenSchema(access_token=access_token, token_type="Bearer")
 
 
+@router.post('/logout', description='用户退出登陆')
+async def user_logout(current_user: UserModel = Depends(get_current_active_user)):
+    # TODO 清理token
+    return JSONResponse(status_code=status.HTTP_200_OK, content={'code':200, 'message':f'User {current_user.username}, logout success!'})
+
+
 @router.post('/token/refresh', response_model=TokenSchema, description='刷新token')
 def token_refresh(current_user: UserModel = Depends(get_current_active_user)):
     access_token_expires = timedelta(days=ACCESS_TOKEN_EXPIRE_DAYS)
@@ -43,7 +50,7 @@ def token_refresh(current_user: UserModel = Depends(get_current_active_user)):
     return TokenSchema(access_token=access_token, token_type="Bearer")
 
 
-@router.get("/current", response_model=UserBaseSchema, description='返回当前用户信息')
+@router.get("/current", response_model=UserBaseSchema, description='获取当前用户信息')
 def get_current_user(current_user: UserModel = Depends(get_current_active_user)):
     return current_user
 

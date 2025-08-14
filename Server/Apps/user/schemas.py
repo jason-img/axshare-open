@@ -5,6 +5,8 @@ class UserBaseSchema(BaseModel):
     uid: int
     username: str
     fullname: str | None
+    avatar: str | None
+    roles: str
     disabled: bool | None
 
 
