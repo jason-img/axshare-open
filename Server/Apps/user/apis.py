@@ -12,6 +12,8 @@ from fastapi.security import OAuth2PasswordRequestForm
 from fastapi.templating import Jinja2Templates
 
 from config import ACCESS_TOKEN_EXPIRE_DAYS
+from Utils.utils import validate_username, check_password_strength
+from Apps.schemas import ResponseSchema
 from .models import UserModel
 from .schemas import UserBaseSchema, TokenSchema
 from .services import (
@@ -32,13 +34,14 @@ async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()])
         data={'sub': user.username}, expires_delta=access_token_expires
     )
 
+    # return ResponseSchema(data=TokenSchema(access_token=access_token, token_type="Bearer").model_dump())
     return TokenSchema(access_token=access_token, token_type="Bearer")
 
 
-@router.post('/logout', description='用户退出登陆')
+@router.post('/logout', response_model=ResponseSchema, description='用户退出登陆')
 async def user_logout(current_user: UserModel = Depends(get_current_active_user)):
     # TODO 清理token
-    return JSONResponse(status_code=status.HTTP_200_OK, content={'code':200, 'message':f'User {current_user.username}, logout success!'})
+    return ResponseSchema(message=f'User {current_user.username}, logout success!')
 
 
 @router.post('/token/refresh', response_model=TokenSchema, description='刷新token')
@@ -58,14 +61,18 @@ def get_current_user(current_user: UserModel = Depends(get_current_active_user))
 @router.post('/register', response_model=UserBaseSchema, description='用户注册')
 async def user_register(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
     # 用户名校验
+    is_valid, message = validate_username(form_data.username)
+    if not is_valid:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
 
     # 密码校验
+    strength_level, message = check_password_strength(form_data.password)
+    if strength_level < 1:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=message)
 
     # 用户名查重
     if await UserModel.exists(username=form_data.username):
-        raise HTTPException(
-            status.HTTP_400_BAD_REQUEST, detail="用户已存在"
-        )
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="用户已存在")
 
     user = await UserModel.create(
         username=form_data.username,

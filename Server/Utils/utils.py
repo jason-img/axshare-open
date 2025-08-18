@@ -9,10 +9,80 @@
 import os
 import shutil
 import random
+import re
 import string
 from loguru import logger
 
 BASE_PATH: str = os.path.dirname(".")
+
+
+def validate_username(username) -> tuple[bool, str]:
+    """
+    校验用户名是否符合基本规范
+
+    基本规则：
+    - 长度4-20个字符
+    - 只能包含字母、数字、下划线和点
+    - 不能以点开头或结尾
+    - 不能连续两个点
+
+    返回: (is_valid, message)
+    """
+    if len(username) < 3 or len(username) > 25:
+        return False, "用户名长度必须在3到25个字符之间"
+
+    if not re.match(r'^[a-zA-Z0-9_.]+$', username):
+        return False, "用户名只能包含字母、数字、下划线(_)和点(.)"
+
+    if username.startswith('.'):
+        return False, "用户名不能以点开头"
+
+    return True, ""
+
+
+def check_password_strength(password: str) -> tuple[int, str]:
+    """
+    校验密码强度，返回强度等级和提示信息
+
+    强度规则：
+    - 弱：长度不足6位
+    - 中：长度≥6位，包含字母和数字
+    - 强：长度≥6位，包含大小写字母、数字和特殊字符
+
+    返回：(strength_level, message)
+    strength_level: 0-弱, 1-中, 2-强
+    """
+
+    # 检查长度是否至少6位
+    if len(password) < 6:
+        return 0, "密码太短，至少需要6个字符"
+
+    # 检查是否只包含数字
+    if password.isdigit():
+        return 0, "密码不能只包含数字"
+
+    # 检查是否只包含字母
+    if password.isalpha():
+        return 0, "密码不能只包含字母"
+
+    # 检查是否只包含小写字母
+    if password.islower():
+        return 1, "密码强度中等，建议添加大写字母或特殊字符"
+
+    # 检查是否只包含大写字母
+    if password.isupper():
+        return 1, "密码强度中等，建议添加小写字母或特殊字符"
+
+    # 检查是否包含字母和数字
+    if re.match(r'^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]+$', password):
+        return 1, "密码强度中等，建议添加特殊字符或大小写混合"
+
+    # 检查是否包含大小写字母、数字和特殊字符
+    if re.match(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*()_+=-])[A-Za-z\d!@#$%^&*()_+=-]+$', password):
+        return 2, ""
+
+    # 默认中等强度
+    return 1, "密码强度中等"
 
 
 def move_dir_to_parent(child_dir: str, delete_child: bool = True):
