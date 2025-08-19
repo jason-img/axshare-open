@@ -26,13 +26,15 @@ async def version_list(
         version_code: str | None = None,
         version_name: str | None = None,
         disabled: bool | None = None,
+        page_number: int = 1,
+        page_size: int = 30,
         current_user: UserModel = Depends(get_current_active_user),
 ):
     uid = current_user.uid
     name_query = f" and name regexp '{version_name}'" if version_name else ""
     code_query = f" and code regexp '{version_code}'" if version_code else ""
 
-    if disabled is True:
+    if disabled:
         disabled_query = ' and disabled=True'
     elif disabled is False:
         disabled_query = ' and disabled=False'

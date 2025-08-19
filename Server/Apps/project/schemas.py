@@ -28,3 +28,5 @@ class GetVersionRes(BaseModel):
     share_pwd: str | None
     lock_code: int | None
     disabled: bool
+    modified_at: datetime
+    created_at: datetime

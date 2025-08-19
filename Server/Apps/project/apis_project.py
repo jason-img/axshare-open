@@ -22,12 +22,14 @@ router = APIRouter()
 async def project_list(
         query: str | None = None,
         disabled: bool | None = None,
+        page_number: int = 1,
+        page_size: int = 30,
         current_user: UserModel = Depends(get_current_active_user)
 ):
     uid = current_user.uid
     name_query = f" and name regexp '{query}'" if query else ""
 
-    if disabled is True:
+    if disabled:
         disabled_query = ' and disabled=True'
     elif disabled is False:
         disabled_query = ' and disabled=False'
@@ -36,7 +38,7 @@ async def project_list(
 
     query = f"""select * from projects 
 where (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$'){name_query}{disabled_query}
-order by last_sync_date desc limit 50;"""
+order by last_sync_date desc limit {page_number - 1}, {page_size};"""
 
     if config.IS_DEBUG: print(query)
 
