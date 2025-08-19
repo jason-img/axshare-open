@@ -15,6 +15,18 @@ class GetProjectRes(BaseModel):
     modified_at: datetime
     created_at: datetime
 
+class EditeProjectReq(BaseModel):
+    id: int
+    code: str | None = None
+    name: str | None = None
+    owner_id: int | None = None
+    teamwork_ids: str | None = None
+    shared: ShareStatus | None = None
+    share_pwd: str | None = None
+    disabled: bool | None = None
+    modified_at: datetime | None = None
+    created_at: datetime | None = None
+
 
 class GetVersionRes(BaseModel):
     id: int

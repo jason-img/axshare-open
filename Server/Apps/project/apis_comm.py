@@ -4,6 +4,17 @@ from config import IS_DEBUG
 from .models import ProjectModel, VersionModel
 from Apps.user.models import UserModel
 
+async def get_project_by_id(current_user: UserModel, project_id: int) -> ProjectModel:
+    if IS_DEBUG: print('get_project_by_id ->')
+
+    project_obj = await ProjectModel.get(id=project_id)
+    if project_obj is None:
+        raise HTTPException(status.HTTP_404_NOT_FOUND, '无效的项目ID')
+    elif current_user.uid != project_obj.owner_id or str(current_user.uid) not in project_obj.teamwork_ids.split(','):
+        raise HTTPException(status.HTTP_403_FORBIDDEN, '无权访问该项目')
+
+    return project_obj
+
 
 async def get_project_by_code(current_user: UserModel, project_code: str) -> ProjectModel:
     if IS_DEBUG: print('get_project_by_code ->')

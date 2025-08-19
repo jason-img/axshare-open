@@ -11,9 +11,9 @@ import config
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
-from .apis_comm import get_project_by_code
+from .apis_comm import get_project_by_code, get_project_by_id
 from .models import ProjectModel, VersionModel
-from .schemas import GetProjectRes
+from .schemas import GetProjectRes, EditeProjectReq
 
 router = APIRouter()
 
@@ -92,13 +92,14 @@ async def project_create(
     return project_obj
 
 
-@router.post("/edit", response_model=dict, description='TODO 编辑项目')
+@router.post("/edit", response_model=GetProjectRes, description='TODO 编辑项目')
 async def project_edit(
-        code: str = Body(),
+        data: Annotated[EditeProjectReq, Body()],
         # ua: Annotated[str | None, Header()] = None,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    project = await get_project_by_code(current_user, code)
+    print('project_edit ->', data)
+    project = await get_project_by_id(current_user, data.id)
 
     # TODO
     # 修改code 需要更新文件路径
@@ -107,3 +108,5 @@ async def project_edit(
     #   - 目录更名；
     #   - 超过一定时间后清理文件？
     pass
+
+    return project
