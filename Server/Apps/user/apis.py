@@ -7,14 +7,12 @@ from fastapi import (
     Depends,
     status
 )
-from fastapi.responses import JSONResponse
 from fastapi.security import OAuth2PasswordRequestForm
-from fastapi.templating import Jinja2Templates
 
 from config import ACCESS_TOKEN_EXPIRE_DAYS
 from Utils.utils import validate_username, check_password_strength
 from Apps.schemas import ResponseSchema
-from .models import UserModel
+from .models import UserModel, RoleEnum
 from .schemas import UserBaseSchema, TokenSchema
 from .services import (
     authenticate_user,
@@ -77,6 +75,7 @@ async def user_register(form_data: Annotated[OAuth2PasswordRequestForm, Depends(
     user = await UserModel.create(
         username=form_data.username,
         hashed_password=get_password_hash(form_data.password),
+        role=RoleEnum.User
     )
 
     try:

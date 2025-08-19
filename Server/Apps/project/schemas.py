@@ -1,3 +1,4 @@
+from datetime import datetime
 from pydantic import BaseModel
 from .enums import ShareStatus
 
@@ -11,6 +12,8 @@ class GetProjectRes(BaseModel):
     shared: ShareStatus = 0
     share_pwd: str | None
     disabled: bool
+    modified_at: datetime
+    created_at: datetime
 
 
 class GetVersionRes(BaseModel):

@@ -6,7 +6,7 @@ class UserBaseSchema(BaseModel):
     username: str
     fullname: str | None
     avatar: str | None
-    roles: str
+    role: str
     disabled: bool | None
 
 
