@@ -70,6 +70,7 @@ async def project_create(
         name=name,
         teamwork_ids=f'{current_user.uid}',
         owner_id=current_user.uid,
+        owner_name=current_user.username,
         modified_by=current_user.uid,
         created_by=current_user.uid,
     )
@@ -80,8 +81,10 @@ async def project_create(
         name='主干',
         project_code=project_obj.code,
         owner_id=project_obj.owner_id,
+        owner_name=project_obj.owner_name,
+        # teamwork_ids=f'{project_obj.teamwork_ids}',  # 默认当前项目的teamwork_ids
+        # teamwork_names=f'{project_obj.teamwork_names}',
         shared=project_obj.shared,
-        teamwork_ids=f'{project_obj.teamwork_ids}',  # 默认当前项目的teamwork_ids
         share_pwd=project_obj.share_pwd,
         axure_version=axure_version,
         disabled=project_obj.disabled,

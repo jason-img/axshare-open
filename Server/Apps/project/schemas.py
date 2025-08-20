@@ -8,7 +8,9 @@ class GetProjectRes(BaseModel):
     code: str
     name: str
     owner_id: int
+    owner_name: str
     teamwork_ids: str
+    teamwork_names: str
     shared: ShareStatus = 0
     share_pwd: str | None
     disabled: bool
@@ -34,7 +36,9 @@ class GetVersionRes(BaseModel):
     name: str
     project_code: str
     owner_id: int
+    owner_name: str
     teamwork_ids: str
+    teamwork_names: str
     axure_version: int | None
     shared: ShareStatus = 0
     share_pwd: str | None

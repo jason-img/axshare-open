@@ -83,6 +83,7 @@ async def version_create(
         code=version_code if version_code is not None else random_str(4),
         name=version_name,
         owner_id=current_user.uid,
+        owner_name=current_user.username,
         shared=project_obj.shared,
         teamwork_ids=project_obj.teamwork_ids,
         share_pwd=project_obj.share_pwd,
