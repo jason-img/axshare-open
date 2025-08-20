@@ -26,6 +26,7 @@ async def version_list(
         version_code: str | None = None,
         version_name: str | None = None,
         disabled: bool | None = None,
+        shared: bool | None = None,
         page_number: int = 1,
         page_size: int = 30,
         current_user: UserModel = Depends(get_current_active_user),
@@ -33,19 +34,25 @@ async def version_list(
     uid = current_user.uid
     name_query = f" and name regexp '{version_name}'" if version_name else ""
     code_query = f" and code regexp '{version_code}'" if version_code else ""
+    disabled_query = ''
+    shared_query = ''
 
     if disabled:
-        disabled_query = ' and disabled=True'
+        disabled_query = ' and disabled = True'
     elif disabled is False:
-        disabled_query = ' and disabled=False'
-    else:
-        disabled_query = ''
+        disabled_query = ' and disabled = False'
+
+    if shared:
+        shared_query = f" and shared = 1"
+    elif shared is False:
+        shared_query = f" and shared = 0"
 
     query = f"""select * from versions
 where project_code='{project_code}'
   and (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$')
- {name_query}{code_query}{disabled_query}
-order by modified_at desc limit 50;"""
+ {name_query}{code_query}{disabled_query}{shared_query}
+order by modified_at desc limit {page_number - 1}, {page_size};"""
+
 
     if config.IS_DEBUG: print(query)
 
