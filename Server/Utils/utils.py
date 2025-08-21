@@ -11,7 +11,7 @@ import shutil
 import random
 import re
 import string
-from loguru import logger
+from log import log
 
 BASE_PATH: str = os.path.dirname(".")
 
@@ -111,30 +111,12 @@ def move_dir_to_parent(child_dir: str, delete_child: bool = True):
                 os.makedirs(os.path.dirname(dst_file), exist_ok=True)
                 shutil.copy2(src_file, dst_file)  # copy2 保留文件的元数据
             except Exception as e:
-                print(e)
-                print('src_file ->', src_file)
-                print('dst_file ->', dst_file)
+                log.debug(e)
+                log.debug('src_file ->', src_file)
+                log.debug('dst_file ->', dst_file)
 
     if delete_child:
         shutil.rmtree(child_dir)
-
-
-def create_path(path: str, base_dir: str = BASE_PATH) -> str:
-    """
-    创建传入的路径目录，已存在或成功创建返回目录，否则返回base dir
-    """
-
-    full_path = os.path.join(base_dir, path)
-    if not os.path.exists(full_path):
-        try:
-            os.makedirs(full_path)
-        except PermissionError:
-            logger.error("No permission to create path: {}", full_path)
-            return base_dir
-        except Exception as e:
-            logger.error("Unhandled error! Create path: {}", full_path)
-            raise e
-    return full_path
 
 
 def random_str(size: int = 4) -> str:

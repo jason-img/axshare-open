@@ -1,17 +1,20 @@
+import re
 from typing import Annotated
 
 from fastapi import (
     APIRouter,
     Body,
     Depends,
-    status
+    status,
+    HTTPException
 )
 
 import config
+from log import log
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
-from .apis_comm import get_project_by_code, get_project_by_id
+from .apis_comm import get_project
 from .models import ProjectModel, VersionModel
 from .schemas import GetProjectRes, EditeProjectReq
 
@@ -46,7 +49,7 @@ async def project_list(
 where (owner_id = {uid} or teamwork_ids regexp '^{uid},|,{uid},|,{uid}$'){name_query}{disabled_query}{shared_query}
 order by last_sync_date desc limit {page_number - 1}, {page_size};"""
 
-    if config.IS_DEBUG: print(query)
+    log.debug(query)
 
     return await ProjectModel.raw(query)
 
@@ -56,7 +59,7 @@ async def project_detail(
         code: str,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    return await get_project_by_code(current_user, code)
+    return await get_project(current_user, {'code': code})
 
 
 @router.post("/create", response_model=GetProjectRes, status_code=status.HTTP_201_CREATED, description='创建项目')
@@ -66,15 +69,23 @@ async def project_create(
         axure_version: Annotated[int | None, Body()] = None,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    if code is None:
+    if code is not None:
+        if not re.match("^[A-Za-z0-9]{" + str(config.CODE_LENGTH) + "}$", code):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                                detail=f'项目编码必须为{config.CODE_LENGTH}位字母或数字')
+        else:
+            if await ProjectModel.exists(code=code):
+                raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                                    detail='项目编码已存在！请重新输入，或不输入 由系统自动分配')
+    else:
         code = random_str(4)
-    while await ProjectModel.exists(code=code):
-        code = random_str(4)
+        while await ProjectModel.exists(code=code):
+            code = random_str(4)
 
     project_obj = await ProjectModel.create(
         code=code,
         name=name,
-        teamwork_ids=f'{current_user.uid}',
+        # teamwork_ids=f'{current_user.uid}',
         owner_id=current_user.uid,
         owner_name=current_user.username,
         modified_by=current_user.uid,
@@ -107,8 +118,8 @@ async def project_edit(
         # ua: Annotated[str | None, Header()] = None,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    print('project_edit ->', data)
-    project = await get_project_by_id(current_user, data.id)
+    log.debug(f'project_edit -> {data}')
+    project = await get_project(current_user, {'id': data.id})
 
     # TODO
     # 修改code 需要更新文件路径

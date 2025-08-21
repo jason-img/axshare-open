@@ -1,4 +1,5 @@
 import os
+from copy import deepcopy
 from datetime import datetime
 from typing import Annotated
 
@@ -17,9 +18,10 @@ from fastapi import (
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from config import UPLOAD_DIR
-from .apis_comm import get_version_by_code, get_version_and_check_lock, release_lock
+from log import log
+from .apis_comm import get_version, get_version_and_check_lock, release_lock
 from .services import link_axure_base_file, rebase_temp_file, inject_html_file, delete_temp_file, \
-    update_project_sync_date
+    update_project_sync_date, save_sync_files
 
 router = APIRouter()
 
@@ -33,7 +35,7 @@ async def sync_start(
         force_sync: Annotated[bool, Body()] = False,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    version_obj = await get_version_by_code(current_user, project_code, version_code)
+    version_obj = await get_version(current_user, {'project_code': project_code, 'code': version_code})
     if version_obj.disabled:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '版本已停用，无法同步！')
 
@@ -63,17 +65,16 @@ async def sync_upload(
         version_code: Annotated[str, Body(description='版本ID')] = '0',
         lock_code: int = Form(description='锁code'),
         files: list[UploadFile] = File(description="项目文件"),
-        current_user: UserModel = Depends(get_current_active_user)
+        current_user: UserModel = Depends(get_current_active_user),
+        background_tasks: BackgroundTasks
 ):
-    # 检查锁
+    # TODO 锁放到redis
     await get_version_and_check_lock(current_user, project_code, version_code, lock_code)
 
-    for file in files:
-        filepath = os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code), file.filename)
-        os.makedirs(os.path.dirname(filepath), exist_ok=True)
-        with open(filepath, mode="wb+") as file_buffer:
-            file_data = await file.read()
-            file_buffer.write(file_data)
+    # 异步保存文件
+    background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
+
+    # await save_sync_files(files, project_code, version_code, lock_code)
 
     return {'code': 0, 'msg': 'ok', 'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code}
 
@@ -98,7 +99,8 @@ async def sync_success(
     rebase_temp_file(version_obj, lock_code)
 
     # 注入js、css，修改plugins、resources 链接
-    inject_html_file(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code), version_obj.name, version_obj.axure_version)
+    inject_html_file(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code), version_obj.name,
+                     version_obj.axure_version)
 
     # 将对应版本的Axure plugins、resources 目录链接到项目
     # link_axure_base_file(version_obj)

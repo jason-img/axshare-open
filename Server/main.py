@@ -3,6 +3,7 @@ from tortoise.contrib.fastapi import register_tortoise
 import config
 from middleware import add_middleware
 from router import add_router
+from log import Loggers
 
 
 # from event import add_event_handle
@@ -56,4 +57,10 @@ register_tortoise(
 if __name__ == '__main__':
     import uvicorn
 
-    uvicorn.run(app, host="127.0.0.1", port=8000)
+    config = uvicorn.Config(app, host="127.0.0.1", port=8000)
+    server = uvicorn.Server(config)
+
+    # 将uvicorn输出的全部让loguru管理
+    Loggers.init_config()
+
+    server.run()

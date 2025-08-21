@@ -9,6 +9,7 @@ from passlib.context import CryptContext
 from tortoise.exceptions import DoesNotExist
 
 import config as cfg
+from log import log
 from .models import UserModel
 from .schemas import TokenDataSchema
 
@@ -97,5 +98,5 @@ async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)])
 
     user = await get_user(token_data.username)
 
-    # print('current user ->', user.username)
+    # log.debug(f'current user -> {user.username}')
     return user

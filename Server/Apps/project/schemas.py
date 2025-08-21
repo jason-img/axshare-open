@@ -10,12 +10,13 @@ class GetProjectRes(BaseModel):
     owner_id: int
     owner_name: str
     teamwork_ids: str
-    teamwork_names: str
+    teamwork_names: str | None
     shared: ShareStatus = 0
     share_pwd: str | None
     disabled: bool
     modified_at: datetime
     created_at: datetime
+
 
 class EditeProjectReq(BaseModel):
     id: int
@@ -38,7 +39,7 @@ class GetVersionRes(BaseModel):
     owner_id: int
     owner_name: str
     teamwork_ids: str
-    teamwork_names: str
+    teamwork_names: str | None
     axure_version: int | None
     shared: ShareStatus = 0
     share_pwd: str | None

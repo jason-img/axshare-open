@@ -5,9 +5,10 @@ from datetime import datetime
 
 from bs4 import BeautifulSoup, Comment
 
+from log import log
 from Utils.utils import move_dir_to_parent
 from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE, IS_DEBUG
-from .apis_comm import get_project_by_code
+from .apis_comm import get_project
 from .models import VersionModel
 from Apps.user.models import UserModel
 
@@ -19,7 +20,7 @@ def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
     :param lock_code: 锁定号
     :return: None
     """
-    if IS_DEBUG: print('rebase_temp_file ->')
+    log.debug('rebase_temp_file...')
 
     # 先删除根目录的旧版文件
     items = ['data', 'files', 'images']
@@ -41,9 +42,22 @@ async def update_project_sync_date(current_user: UserModel, project_code: str) -
     """
     更新项目的最近同步时间
     """
-    project = await get_project_by_code(current_user, project_code)
+    project = await get_project(current_user, {'code': project_code})
     project.last_sync_date = datetime.now()
     await project.save()
+
+
+async def save_sync_files(fs, project_code: str, version_code: str, lock_code: int) -> None:
+    """
+    异步保存上传的文件
+    TODO 如何保证在保存完成之和再移动目录？
+    """
+    for file in fs:
+        filepath = os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code), file.filename)
+        os.makedirs(os.path.dirname(filepath), exist_ok=True)
+        with open(filepath, mode="wb+") as file_buffer:
+            file_data = await file.read()
+            file_buffer.write(file_data)
 
 
 def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> None:
@@ -54,7 +68,7 @@ def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> No
     :param lock_code: 锁定号
     :return:
     """
-    if IS_DEBUG: print('delete_temp_file ->')
+    log.debug('delete_temp_file...')
 
     shutil.rmtree(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
 
@@ -66,7 +80,7 @@ def clean_old_temp_file(project_code: str, version_code: str | None = None) -> N
     :param version_code: 版本Code，为空则清理整个项目的过期分支
     :return:
     """
-    if IS_DEBUG: print('clean_old_temp_file ->')
+    log.warning('TODO clean_old_temp_file...')
 
     pass
 
@@ -77,7 +91,7 @@ def link_axure_base_file(version_obj: VersionModel) -> None:
     :param version_obj: VersionModel
     :return: None
     """
-    if IS_DEBUG: print('link_axure_base_file ->')
+    log.debug('link_axure_base_file...')
 
     dirs = ['plugins', 'resources']
 
@@ -90,9 +104,9 @@ def link_axure_base_file(version_obj: VersionModel) -> None:
                 try:
                     shutil.copytree(src, dst)
                 except Exception as e:
-                    print(e)
-                    print('src ->', src)
-                    print('dst ->', dst)
+                    log.debug(e)
+                    log.debug(f'src -> {src}')
+                    log.debug(f'dst -> {dst}')
             else:
                 # 创建软链接
                 os.symlink(src, dst)
@@ -106,10 +120,10 @@ def inject_html_file(version_root: str, html_title: str, axure_version: int = 9)
     :param axure_version: Axure 版本
     :return: None
     """
-    if IS_DEBUG: print('inject_start_html ->')
+    log.debug('inject_start_html...')
 
     if not os.path.exists(version_root):
-        print('inject_start_html 未注入！version_root不存在->', version_root)
+        log.debug(f'inject_start_html 未注入！version_root不存在-> {version_root}')
         return
 
     with open(os.path.join(version_root, 'start.html'), 'r+', encoding='utf8') as f:

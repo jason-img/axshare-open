@@ -1,7 +1,7 @@
 import os
 import platform
 # import yaml
-from Utils.utils import create_path
+from Utils.no_log import create_path
 from dotenv import load_dotenv
 
 """
@@ -20,6 +20,12 @@ IS_DEV: bool = os.getenv('IS_DEV') == 'True'
 IS_DEBUG: bool = IS_DEV
 # 全局API地址前缀
 GLOBAL_PREFIX: str = '/api'
+
+"""
+业务配置
+"""
+# 项目、版本 编码位数
+CODE_LENGTH = 4
 
 """
 环境设置

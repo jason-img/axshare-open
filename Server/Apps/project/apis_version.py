@@ -1,3 +1,4 @@
+import re
 from typing import Annotated
 
 from fastapi import (
@@ -7,13 +8,13 @@ from fastapi import (
     Depends,
     status
 )
-from tortoise.expressions import Q
 
 import config
+from log import log
 from Apps.user.models import UserModel
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
-from .apis_comm import get_version_by_code
+from .apis_comm import get_version
 from .models import ProjectModel, VersionModel
 from .schemas import GetVersionRes
 
@@ -53,8 +54,7 @@ where project_code='{project_code}'
  {name_query}{code_query}{disabled_query}{shared_query}
 order by modified_at desc limit {page_number - 1}, {page_size};"""
 
-
-    if config.IS_DEBUG: print(query)
+    log.debug(query)
 
     return await VersionModel.raw(query)
 
@@ -65,7 +65,7 @@ async def version_detail(
         version_code: str,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    return await get_version_by_code(current_user, project_code, version_code)
+    return await get_version(current_user, {'project_code': project_code, 'code': version_code})
 
 
 @router.post('/create', response_model=GetVersionRes, status_code=status.HTTP_201_CREATED, description='创建项目版本')
@@ -85,14 +85,27 @@ async def version_create(
     if await VersionModel.exists(project_code=project_code, code=version_code, disabled=False):
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '项目编码已存在')
 
+    if version_code is not None:
+        if not re.match("^[A-Za-z0-9]{" + str(config.CODE_LENGTH) + "}$", version_code):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                                detail=f'版本编码必须为{config.CODE_LENGTH}位字母或数字')
+        else:
+            if await VersionModel.exists(code=version_code):
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='项目编码已存在！请重新输入，或不输入 由系统自动分配')
+    else:
+        version_code = random_str(4)
+        while await VersionModel.exists(code=version_code):
+            version_code = random_str(4)
+
     return await VersionModel.create(
         project_code=project_code,
-        code=version_code if version_code is not None else random_str(4),
+        code=version_code,
         name=version_name,
         owner_id=current_user.uid,
         owner_name=current_user.username,
         shared=project_obj.shared,
         teamwork_ids=project_obj.teamwork_ids,
+        teamwork_names=project_obj.teamwork_names,
         share_pwd=project_obj.share_pwd,
         axure_version=axure_version,
         disabled=False,
@@ -107,7 +120,7 @@ async def version_edit(
         version_code: str = Body(),
         current_user: UserModel = Depends(get_current_active_user),
 ):
-    version_obj = await get_version_by_code(current_user, project_code, version_code)
+    version_obj = await get_version(current_user, {'project_code': project_code, 'code': version_code})
 
     # TODO
     # 修改code 需要更新文件路径

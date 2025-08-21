@@ -9,6 +9,7 @@ from fastapi import (
 )
 from fastapi.security import OAuth2PasswordRequestForm
 
+from log import log
 from config import ACCESS_TOKEN_EXPIRE_DAYS
 from Utils.utils import validate_username, check_password_strength
 from Apps.schemas import ResponseSchema
@@ -81,7 +82,7 @@ async def user_register(form_data: Annotated[OAuth2PasswordRequestForm, Depends(
     try:
         await user.save()
     except Exception as e:
-        print(e)
+        log.debug(e)
         raise HTTPException(
             status.HTTP_500_INTERNAL_SERVER_ERROR,
             '服务器未知异常'
