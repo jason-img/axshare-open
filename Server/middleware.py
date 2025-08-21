@@ -1,5 +1,9 @@
-from fastapi import FastAPI
+import time
+from fastapi import FastAPI, Request, Response
+from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.cors import CORSMiddleware
+
+from log import log
 
 
 def add_middleware(app: FastAPI):
@@ -11,3 +15,25 @@ def add_middleware(app: FastAPI):
         allow_methods=["*"],  # 允许所有HTTP方法
         allow_headers=["*"],  # 允许所有头部
     )
+
+    app.add_middleware(RequestTimerMiddleware)
+
+
+class RequestTimerMiddleware(BaseHTTPMiddleware):
+    """
+    接口耗时统计中间件
+    """
+
+    async def dispatch(self, request: Request, call_next):
+        start_time = time.time()
+
+        response = await call_next(request)  # 执行请求处理链
+
+        process_time = time.time() - start_time
+        formatted_time = f"{process_time * 1000:.2f}ms"
+
+        log.debug(f"{request.method} {request.url.path} - 耗时: {formatted_time}")
+
+        # 可以添加到响应头中返回
+        response.headers["X-Process-Time"] = formatted_time
+        return response
