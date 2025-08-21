@@ -17,6 +17,8 @@ let docInfo = {
 let localUrl = '/'
 // 默认服务器地址
 const defaultServer = 'https://axshare_preview.yoyoy.top'
+// AxShareOpen 分享路径前缀
+const sharePathPrefix = 'share'
 // 服务器字典 {addr: token}
 let serverList = reactive({})
 serverList[defaultServer] = ''
@@ -118,7 +120,7 @@ const formRules = {
 
 
 onBeforeMount(async () => {
-  // console.log('onBeforeMount')
+  // console.log('document.location ->', document.location)
   // 授权登录后回调原型地址，从url中获取授权的token
   const matchedUrlToken = document.location.href.match(/[?&]pmt_token=([^#&]{10,255})/)
   if (matchedUrlToken) {
@@ -454,6 +456,18 @@ async function onStartSync(force_sync) {
   // TODO 表单验证 debug: 确认是否已经同步
   await ruleFormRef.value.validate(async (valid) => {
     if (valid) {
+      const loc = `${formObj.server}/${sharePathPrefix}/${formObj.project.code}/${formObj.version.code}/`
+      // console.log('loc === localUrl ->', loc === localUrl)
+      // console.log('localUrl ->', localUrl)
+      // console.log('loc ->', loc)
+      if (loc === localUrl) {
+        ElMessage({
+          message: '当前地址与目标项目、版本相同，禁止同步！',
+          type: 'error',
+        })
+        return
+      }
+
       // 更新状态
       formDialogVisible.value = false
       syncDialogVisible.value = true

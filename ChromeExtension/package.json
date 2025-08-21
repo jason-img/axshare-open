@@ -1,7 +1,7 @@
 {
   "name": "axshare_open",
   "displayName": "AxShareOpen",
-  "version": "0.0.6",
+  "version": "0.0.7",
   "author": "JasonBlue",
   "description": "开源的Axure 辅助扩展，可用于原型发布，原型复制等",
   "type": "module",
