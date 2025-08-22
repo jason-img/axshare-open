@@ -20,15 +20,15 @@ class GetProjectRes(BaseModel):
 
 class EditeProjectReq(BaseModel):
     id: int
-    code: str | None = None
+    # code: str | None = None
     name: str | None = None
-    owner_id: int | None = None
+    # owner_id: int | None = None
     teamwork_ids: str | None = None
     shared: ShareStatus | None = None
     share_pwd: str | None = None
     disabled: bool | None = None
-    modified_at: datetime | None = None
-    created_at: datetime | None = None
+    # modified_at: datetime | None = None
+    # created_at: datetime | None = None
 
 
 class GetVersionRes(BaseModel):
@@ -47,3 +47,18 @@ class GetVersionRes(BaseModel):
     disabled: bool
     modified_at: datetime
     created_at: datetime
+
+
+class EditeVersionReq(BaseModel):
+    id: int
+    # code: str | None = None
+    name: str | None = None
+    # owner_id: int | None = None
+    teamwork_ids: str | None = None
+    shared: ShareStatus | None = None
+    share_pwd: str | None = None
+    axure_version: int | None = None
+    lock_code: int | None = None
+    disabled: bool | None = None
+    # modified_at: datetime | None = None
+    # created_at: datetime | None = None

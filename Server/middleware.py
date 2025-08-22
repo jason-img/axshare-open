@@ -1,8 +1,9 @@
 import time
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.middleware.cors import CORSMiddleware
 
+from config import IS_DEBUG
 from log import log
 
 
@@ -16,7 +17,8 @@ def add_middleware(app: FastAPI):
         allow_headers=["*"],  # 允许所有头部
     )
 
-    app.add_middleware(RequestTimerMiddleware)
+    if IS_DEBUG:
+        app.add_middleware(RequestTimerMiddleware)
 
 
 class RequestTimerMiddleware(BaseHTTPMiddleware):

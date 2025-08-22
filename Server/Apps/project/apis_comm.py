@@ -1,9 +1,9 @@
 from fastapi import HTTPException, status
 
-from config import IS_DEBUG
 from log import log
 from .models import ProjectModel, VersionModel
 from Apps.user.models import UserModel
+from Apps.user.enums import RoleEnum
 
 
 async def get_project(current_user: UserModel, params: dict) -> ProjectModel:
@@ -12,7 +12,10 @@ async def get_project(current_user: UserModel, params: dict) -> ProjectModel:
     project_obj = await ProjectModel.get(**params)
     if project_obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, '无效的项目ID')
-    elif current_user.uid == project_obj.owner_id or str(current_user.uid) in project_obj.teamwork_ids.split(','):
+    elif (current_user.role == RoleEnum.Admin
+          or current_user.uid == project_obj.owner_id
+          or str(current_user.uid) in project_obj.teamwork_ids.split(',')
+    ):
         return project_obj
     else:
         raise HTTPException(status.HTTP_403_FORBIDDEN, '无权访问该项目')
@@ -24,7 +27,10 @@ async def get_version(current_user: UserModel, params: dict):
     version_obj = await VersionModel.get(**params)
     if version_obj is None:
         raise HTTPException(status.HTTP_404_NOT_FOUND, '无效的项目ID')
-    elif current_user.uid == version_obj.owner_id or str(current_user.uid) in version_obj.teamwork_ids.split(','):
+    elif (current_user.role == RoleEnum.Admin
+          or current_user.uid == version_obj.owner_id
+          or str(current_user.uid) in version_obj.teamwork_ids.split(',')
+    ):
         return version_obj
     else:
         raise HTTPException(status.HTTP_403_FORBIDDEN, '无权访问该项目')

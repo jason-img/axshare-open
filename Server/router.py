@@ -14,11 +14,12 @@ def add_router(app: FastAPI):
             STATIC_DIR,
             STATIC_PATH,
             UPLOAD_DIR,
+            SHARE_PATH
         )
 
         # 挂载静态文件
         app.mount(STATIC_PATH, StaticFiles(directory=STATIC_DIR), name=STATIC_PATH)
-        app.mount('/share', StaticFiles(directory=UPLOAD_DIR), name='/share')
+        app.mount(SHARE_PATH, StaticFiles(directory=UPLOAD_DIR), name=SHARE_PATH)
 
     app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["Users"])
     app.include_router(project_router, prefix=f"{GLOBAL_PREFIX}/project", tags=["Projects"])

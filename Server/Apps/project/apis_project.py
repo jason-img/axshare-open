@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import (
@@ -12,6 +13,7 @@ from fastapi import (
 import config
 from log import log
 from Apps.user.models import UserModel
+from Apps.user.enums import RoleEnum
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
 from .apis_comm import get_project
@@ -26,11 +28,13 @@ async def project_list(
         query: str | None = None,
         disabled: bool | None = None,
         shared: bool | None = None,
+        uid: int | None = None,
         page_number: int = 1,
         page_size: int = 30,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    uid = current_user.uid
+    if current_user.role != RoleEnum.Admin or uid is None:
+        uid = current_user.uid
     name_query = f" and name regexp '{query}'" if query else ""
     disabled_query = ''
     shared_query = ''
@@ -118,15 +122,18 @@ async def project_edit(
         # ua: Annotated[str | None, Header()] = None,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    log.debug(f'project_edit -> {data}')
     project = await get_project(current_user, {'id': data.id})
+    data_dict = data.model_dump(exclude_unset=True, exclude_none=True, exclude={'id'})
+    await project.update_from_dict(data_dict)
+    project.modified_by = current_user.uid
+    project.modified_at = datetime.now()
+    await project.save()
 
     # TODO
     # 修改code 需要更新文件路径
-    # 停用：
+    # 启用、停用：
     #   - 同步停用全部版本；
     #   - 目录更名；
     #   - 超过一定时间后清理文件？
-    pass
 
     return project

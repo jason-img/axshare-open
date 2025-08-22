@@ -1,4 +1,5 @@
 import re
+from datetime import datetime
 from typing import Annotated
 
 from fastapi import (
@@ -12,11 +13,12 @@ from fastapi import (
 import config
 from log import log
 from Apps.user.models import UserModel
+from Apps.user.enums import RoleEnum
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
 from .apis_comm import get_version
 from .models import ProjectModel, VersionModel
-from .schemas import GetVersionRes
+from .schemas import GetVersionRes, EditeVersionReq
 
 router = APIRouter()
 
@@ -28,11 +30,13 @@ async def version_list(
         version_name: str | None = None,
         disabled: bool | None = None,
         shared: bool | None = None,
+        uid: int | None = None,
         page_number: int = 1,
         page_size: int = 30,
         current_user: UserModel = Depends(get_current_active_user),
 ):
-    uid = current_user.uid
+    if current_user.role != RoleEnum.Admin or uid is None:
+        uid = current_user.uid
     name_query = f" and name regexp '{version_name}'" if version_name else ""
     code_query = f" and code regexp '{version_code}'" if version_code else ""
     disabled_query = ''
@@ -91,7 +95,8 @@ async def version_create(
                                 detail=f'版本编码必须为{config.CODE_LENGTH}位字母或数字')
         else:
             if await VersionModel.exists(code=version_code):
-                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='项目编码已存在！请重新输入，或不输入 由系统自动分配')
+                raise HTTPException(status.HTTP_400_BAD_REQUEST,
+                                    detail='项目编码已存在！请重新输入，或不输入 由系统自动分配')
     else:
         version_code = random_str(4)
         while await VersionModel.exists(code=version_code):
@@ -116,12 +121,22 @@ async def version_create(
 
 @router.post('/edit', response_model=GetVersionRes, description='TODO 编辑项目版本')
 async def version_edit(
-        project_code: str = Body(),
-        version_code: str = Body(),
+        data: Annotated[EditeVersionReq, Body()],
         current_user: UserModel = Depends(get_current_active_user),
 ):
-    version_obj = await get_version(current_user, {'project_code': project_code, 'code': version_code})
+    version_obj = await get_version(current_user, {'project_code': data.project_code, 'code': data.code})
+
+    data_dict = data.model_dump(exclude_unset=True, exclude_none=True, exclude={'id'})
+    await version_obj.update_from_dict(data_dict)
+    version_obj.modified_by = current_user.uid
+    version_obj.modified_at = datetime.now()
+    await version_obj.save()
 
     # TODO
     # 修改code 需要更新文件路径
-    pass
+    # 启用、停用：
+    #   - 同步停用全部版本；
+    #   - 目录更名；
+    #   - 超过一定时间后清理文件？
+
+    return version_obj

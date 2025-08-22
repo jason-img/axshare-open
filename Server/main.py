@@ -8,7 +8,6 @@ from log import Loggers
 
 # from event import add_event_handle
 # from Apps.user.services import get_current_active_user
-# from Utils.logger import Logger
 
 
 def generate_application() -> FastAPI:
@@ -30,12 +29,12 @@ def generate_application() -> FastAPI:
             redoc_url=None
         )
 
-    # 注入logger
-    # _app.logger = Logger.make_logger()
     # 添加中间件
     add_middleware(_app)
+
     # 添加事件处理
     # add_event_handle(_app)
+
     # 添加路由
     add_router(_app)
 

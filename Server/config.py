@@ -48,6 +48,8 @@ STATIC_DIR: str = create_path('static', BASE_PATH)
 UPLOAD_PATH: str = "/upload"
 # 上传文件目录
 UPLOAD_DIR: str = create_path('upload', BASE_PATH) if IS_DEV else os.getenv('UPLOAD_DIR')
+# 分享路径
+SHARE_PATH: str = "/share"
 
 """
 TokenSchema
