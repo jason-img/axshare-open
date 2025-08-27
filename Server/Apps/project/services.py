@@ -9,7 +9,7 @@ from log import log
 from Utils.utils import move_dir_to_parent
 from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE, IS_DEBUG
 from .apis_comm import get_project
-from .models import VersionModel
+from .models import VersionModel, ProjectModel
 from Apps.user.models import UserModel
 
 
@@ -41,16 +41,24 @@ def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
 async def update_project_sync_date(current_user: UserModel, project_code: str) -> None:
     """
     更新项目的最近同步时间
+    :param current_user: 当前用户Model
+    :param project_code: 项目编码
+    :return: None
     """
     project = await get_project(current_user, {'code': project_code})
-    project.last_sync_date = datetime.now()
+    project.last_sync_at = datetime.now()
     await project.save()
 
 
 async def save_sync_files(fs, project_code: str, version_code: str, lock_code: int) -> None:
     """
     异步保存上传的文件
-    TODO 如何保证在保存完成之和再移动目录？
+    :param fs: 当前用户Model
+    :param project_code: 项目编码
+    :param version_code: 版本编码
+    :param lock_code: 锁定码
+    :return: None
+    TODO 如何保证在保存完成之后再移动目录？
     """
     for file in fs:
         filepath = os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code), file.filename)
@@ -60,13 +68,60 @@ async def save_sync_files(fs, project_code: str, version_code: str, lock_code: i
             file_buffer.write(file_data)
 
 
+async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_version) -> None:
+    """
+    TODO 物理删除指定目录的目录或文件（无备份）
+    :param version_obj: 要修改的版本Model
+    :param new_axure_version: 新的axure 版本
+    :return: None
+    """
+    log.error('TODO link_new_version_axure_statics...')
+
+
+async def change_version_code(version_obj: VersionModel, new_code) -> None:
+    """
+    TODO 修改Version code
+    :param version_obj: 要修改code 的版本Model
+    :param new_code: 新的Version code
+    :return: None
+    """
+    log.error('TODO change_version_code...')
+
+
+async def change_project_code(project_obj: ProjectModel, new_code) -> None:
+    """
+    TODO 修改Project code
+    :param project_obj: 要修改code 的项目Model
+    :param new_code: 新的Project code
+    :return: None
+    """
+    log.error('TODO change_version_code...')
+
+
+async def physical_remove_dir(path: str) -> None:
+    """
+    物理删除指定目录的目录或文件（无备份）
+    :param path: 要删除的目录
+    :return: None
+    """
+    log.warning(f'物理删除 -> {path}')
+    if os.path.exists(path):
+        try:
+            shutil.rmtree(path)
+        except Exception as e:
+            raise e
+        log.warning('删除成功')
+    else:
+        log.error(f'删除失败，目录不存在 -> {path}')
+
+
 def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> None:
     """
     删除指定分支
     :param project_code: 项目Code
     :param version_code: 版本Code
     :param lock_code: 锁定号
-    :return:
+    :return: None
     """
     log.debug('delete_temp_file...')
 
@@ -78,9 +133,9 @@ def clean_old_temp_file(project_code: str, version_code: str | None = None) -> N
     TODO 清理过期分支
     :param project_code: 项目Code
     :param version_code: 版本Code，为空则清理整个项目的过期分支
-    :return:
+    :return: None
     """
-    log.warning('TODO clean_old_temp_file...')
+    log.warning('TODO clean_old_temp_file... 清理过期分支')
 
     pass
 

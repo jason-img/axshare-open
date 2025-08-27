@@ -95,7 +95,7 @@ TORTOISE_ORM: dict = {
     # 数据库链接信息
     # asyncpg / aiomysql / aiosqlite or other if there is appropriate asyncio driver for this db.
     "connections": {
-        "local_mysql": {
+        "default": {
             "engine": f"tortoise.backends.mysql",
             "credentials": {
                 "host": DB_HOST,
@@ -111,6 +111,8 @@ TORTOISE_ORM: dict = {
     },
     "apps": {
         # models列表
-        "models": {"models": MODELS, "default_connection": "local_mysql"}
+        "models": {"models": MODELS, "default_connection": "default"}
     },
+    "use_tz": False,  # 直接存储本地时间
+    "timezone": "Asia/Shanghai"  # 时区
 }

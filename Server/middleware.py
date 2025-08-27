@@ -29,7 +29,8 @@ class RequestTimerMiddleware(BaseHTTPMiddleware):
     async def dispatch(self, request: Request, call_next):
         start_time = time.time()
 
-        response = await call_next(request)  # 执行请求处理链
+        # 执行请求处理链
+        response = await call_next(request)
 
         process_time = time.time() - start_time
         formatted_time = f"{process_time * 1000:.2f}ms"

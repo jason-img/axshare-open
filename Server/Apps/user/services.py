@@ -21,6 +21,9 @@ oauth2_scheme = OAuth2PasswordBearer(tokenUrl=cfg.AUTH_URL)
 def verify_password(plain_password: str, hashed_password: str) -> bool:
     """
     密码验证
+    :param plain_password: 明文密码
+    :param hashed_password: 密码哈希值
+    :return: 密码是否匹配
     """
     return pwd_context.verify(plain_password, hashed_password)
 
@@ -28,17 +31,25 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 def get_password_hash(plain_password: str) -> str:
     """
     生成明文密码的哈希值
+    :param plain_password: 明文密码
+    :return: 密码哈希值
     """
-    return pwd_context.hash(plain_password)
+    log.debug(f"plain password: {plain_password}")
+    pwd_hash = pwd_context.hash(plain_password)
+    log.debug(f"hashed password: {pwd_hash}")
+    return pwd_hash
 
 
-async def get_user(username: str) -> UserModel:
+async def get_user_by_username(username: str) -> UserModel:
     """
-    根据用户名获取用户
+    根据用户名获取用户Model
+    :param username: 用户名
+    :return: UserModel
     """
     try:
         user = await UserModel.get(username=username)
     except DoesNotExist:
+        log.warning(f"用户不存在 -> {username}")
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户不存在",
@@ -51,10 +62,14 @@ async def get_user(username: str) -> UserModel:
 async def authenticate_user(username: str, password: str) -> UserModel:
     """
     用户名、密码鉴权
+    :param username: 用户名
+    :param password: 登陆密码
+    :return: UserModel
     """
-    user = await get_user(username)
+    user = await get_user_by_username(username)
 
-    if not user or user.disabled or not verify_password(password, user.hashed_password):
+    if not user or user.disabled or user.deleted or not verify_password(password, user.hashed_password):
+        log.warning(f'登陆校验失败 -> {username}')
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="用户名或密码无效",
@@ -67,6 +82,9 @@ async def authenticate_user(username: str, password: str) -> UserModel:
 def create_access_token(data: dict, expires_delta: timedelta | None = None) -> str:
     """
     创建Token
+    :param data:
+    :param expires_delta: token有效期时长
+    :return: token
     """
     to_encode = data.copy()
     if expires_delta:
@@ -78,7 +96,11 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     return encoded_jwt
 
 
-async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)]):
+async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)]) -> UserModel:
+    """
+    :param token: 用户请求时带的token
+    :return: UserModel
+    """
     credentials_exception = HTTPException(
         status_code=status.HTTP_401_UNAUTHORIZED,
         detail="无法验证凭据",
@@ -96,7 +118,7 @@ async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)])
 
     token_data = TokenDataSchema(username=username)
 
-    user = await get_user(token_data.username)
+    user = await get_user_by_username(token_data.username)
 
-    # log.debug(f'current user -> {user.username}')
+    log.debug(f'current user -> {user.uid} {user.username}')
     return user

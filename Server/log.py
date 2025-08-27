@@ -8,7 +8,17 @@ from loguru import logger
 from config import LOG_DIR
 
 
-class Logger:
+# 单例模式
+class SingletonMeta(type):
+    _instances = {}
+
+    def __call__(cls, *args, **kwargs):
+        if cls not in cls._instances:
+            cls._instances[cls] = super().__call__(*args, **kwargs)
+        return cls._instances[cls]
+
+
+class Logger(metaclass=SingletonMeta):
     """输出日志到文件和控制台"""
 
     def __init__(self):
@@ -28,10 +38,11 @@ class Logger:
                         format="<green>{time:YYYY-MM-DD HH:mm:ss.SSS}</green> | "  # 颜色>时间
                                "{process.name} | "  # 进程名
                                "{thread.name} | "  # 进程名
-                               "<cyan>{module}</cyan>.<cyan>{function}</cyan>"  # 模块名.方法名
+                               "<cyan>{file}/{module}</cyan>.<cyan>{function}</cyan>"  # 模块名.方法名
                                ":<cyan>{line}</cyan> | "  # 行号
                                "<level>{level}</level>: "  # 等级
                                "<level>{message}</level>",  # 日志内容
+                        backtrace=True,
                         )
         # 日志写入文件
         self.logger.add(log_path,  # 写入目录指定文件
@@ -51,14 +62,16 @@ class Logger:
                         )
 
     @classmethod
-    def init_config(cls):
-        logger_names = ("uvicorn.asgi", "uvicorn.access", "uvicorn")
+    def init_config(cls, log_level=logging.INFO):
+        logger_names = ("uvicorn.asgi", "uvicorn.access", "uvicorn", "tortoise.db_client")
 
         # change handler for default uvicorn logger
         logging.getLogger().handlers = [InterceptHandler()]
         for logger_name in logger_names:
             logging_logger = logging.getLogger(logger_name)
+            logging_logger.propagate = False
             logging_logger.handlers = [InterceptHandler()]
+            logging_logger.setLevel(log_level)
 
     def get_logger(self):
         return self.logger
@@ -74,7 +87,7 @@ class InterceptHandler(logging.Handler):
 
         # Find caller from where originated the logged message
         frame, depth = logging.currentframe(), 2
-        while frame.f_code.co_filename == logging.__file__:  # noqa: WPS609
+        while frame.f_code.co_filename == logging.__file__:
             frame = cast(FrameType, frame.f_back)
             depth += 1
 
