@@ -31,9 +31,10 @@ class CreateProjectReq(BaseModel):
 
 class EditProjectReq(BaseModel):
     id: int
-    # code: str | None = None
+    code: str | None = None
     name: str | None = None
-    # owner_id: int | None = None
+    owner_id: int | None = None
+    owner_name: str | None = None
     teamwork_ids: str | None = ''
     teamwork_names: str | None = None
     shared: ShareStatus | None = None
