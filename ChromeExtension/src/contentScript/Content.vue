@@ -15,6 +15,8 @@ let docInfo = {
 }
 // 本地start 文件所在路径
 let localUrl = '/'
+// 本地页面地址前缀
+let localPagePrefix = ''
 // 默认服务器地址
 const defaultServer = 'https://axshare_preview.yoyoy.top'
 // AxShareOpen 分享路径前缀
@@ -489,7 +491,7 @@ async function onStartSync(force_sync) {
       const pageNodes = document.getElementsByClassName('sitemapPageLink')
 
       // 总文件数
-      totalFileCount = pageNodes.length * 2 + 1
+      totalFileCount = pageNodes.length + 1
 
       // 先上传基础文件
       await uploadFiles(baseFiles)
@@ -502,30 +504,29 @@ async function onStartSync(force_sync) {
         }
         // 页面包含 files/页面名称/data.js、styles.css，html 3部分
         const nodeName = node.getAttribute('nodeurl').split('.')[0]
-        const nodeFiles = [
-          node.getAttribute('nodeurl'),  // 标识为页面，需要读取images
-          `files/${nodeName}/data.js`,
-          `files/${nodeName}/styles.css`,
-        ]
-        // 上传页面3 部分
-        await uploadFiles(nodeFiles)
+        const nodePageUrl = node.getAttribute('nodeurl')
 
-        // 再获取文件Dom
-        const domData = await readFileData(nodeFiles[0], 'document')
+        // 再获取dom（需标识为页面）
+        const domData = await readFileData(nodePageUrl, 'document')
         if (!domData) {
           continue
         }
 
-        // 获取Dom引用的全部图片
-        const pageResource = await collectImages(domData)
+        const pageResource = [
+          nodePageUrl,
+          `files/${nodeName}/data.js`,
+          `files/${nodeName}/styles.css`
+        ]
 
-        if (pageResource.length === 0) {
-          // 没有引用文件，直接更新进度条
-          updateProgress()
-          continue
-        }
-        // 上传页面引用的全部图片
-        await uploadFiles(pageResource)
+        // 获取Dom引用的全部图片
+        const imageResource = await collectImages(domData)
+
+        // 上传页面及引用的全部图片
+        await uploadFiles(pageResource.concat(imageResource))
+
+        // 上传完一个页面，重置本地页面地址前缀
+        localPagePrefix = ''
+        // console.log('set localPagePrefix ->', localPagePrefix)
       }
     }
   })
@@ -537,7 +538,16 @@ async function readFileData(filepath, resType = 'blob') {
   * 获取文件数据
   */
   try {
-    const response = await axios.get(localUrl + filepath, { responseType: resType })
+    const url = localUrl + localPagePrefix + filepath
+    // console.log('readFileData ->', resType, url)
+    const response = await axios.get(url, { responseType: resType })
+    if (resType === 'document' && decodeURI(response.request.responseURL) !== url) {
+      const realUrl = decodeURI(response.request.responseURL)
+      localPagePrefix = realUrl.substring(localUrl.length)
+      localPagePrefix = localPagePrefix.substring(0, localPagePrefix.length - filepath.length)
+      // console.log('set localPagePrefix ->', localPagePrefix)
+    }
+
     return response.data
   } catch (e) {
     console.log('获取文件失败 ->', filepath, e)
