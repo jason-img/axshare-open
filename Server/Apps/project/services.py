@@ -12,6 +12,8 @@ from .apis_comm import get_project
 from .models import VersionModel, ProjectModel
 from Apps.user.models import UserModel
 
+axure_static_dirs = ['plugins', 'resources']
+
 
 async def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
     """
@@ -70,32 +72,39 @@ async def save_sync_files(fs, project_code: str, version_code: str, lock_code: i
 
 async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_version) -> None:
     """
-    TODO 更新Axure 静态文件链接
+    更新Axure 静态文件链接
     :param version_obj: 要修改的版本Model
     :param new_axure_version: 新的axure 版本
     :return: None
     """
-    log.error('TODO link_new_version_axure_statics...')
+    version_root = os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code)
+    for link in axure_static_dirs:
+        link = os.path.join(version_root, link)
+        log.warning(f'link_new_version_axure_statics 删除旧链接 -> {link}')
+        if os.path.exists(link) or os.path.islink(link):
+            try:
+                if SYS_TYPE == 'Windows':
+                    await physical_remove_dir(link)
+                else:
+                    os.remove(link)
+            except Exception as e:
+                log.error(e)
+        else:
+            log.error(f'Axure 静态文件链接不存在，无法删除 -> {link}')
+
+    version_obj.axure_version = new_axure_version
+    await link_axure_statics(version_obj)
 
 
-async def change_version_code(version_obj: VersionModel, new_code) -> None:
+async def rename_dir(old_name_path: str, new_name_path: str) -> None:
     """
-    TODO 修改Version code
-    :param version_obj: 要修改code 的版本Model
-    :param new_code: 新的Version code
+    修改Version code
+    :param old_name_path: 旧名字 路径
+    :param new_name_path: 新名字 路径
     :return: None
     """
-    log.error('TODO change_version_code...')
-
-
-async def change_project_code(project_obj: ProjectModel, new_code) -> None:
-    """
-    TODO 修改Project code
-    :param project_obj: 要修改code 的项目Model
-    :param new_code: 新的Project code
-    :return: None
-    """
-    log.error('TODO change_version_code...')
+    log.error('rename_dir...')
+    os.rename(old_name_path, new_name_path)
 
 
 async def physical_remove_dir(path: str) -> None:
@@ -125,7 +134,7 @@ def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> No
     """
     log.debug('delete_temp_file...')
 
-    shutil.rmtree(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
+    physical_remove_dir(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
 
 
 def clean_old_temp_file(project_code: str, version_code: str | None = None) -> None:
@@ -148,15 +157,14 @@ async def link_axure_statics(version_obj: VersionModel) -> None:
     """
     log.debug('link_axure_base_file...')
 
-    dirs = ['plugins', 'resources']
-
-    for d in dirs:
+    for d in axure_static_dirs:
         src = os.path.join(STATIC_DIR, f'AxureRP{version_obj.axure_version}', d)
         dst = os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code, d)
         if not os.path.exists(dst):
             if SYS_TYPE == 'Windows':
                 # Windows不支持软链接，复制文件
                 try:
+                    log.debug(f'复制文件 -> {src} -> {dst}')
                     shutil.copytree(src, dst)
                 except Exception as e:
                     log.debug(e)
@@ -164,6 +172,7 @@ async def link_axure_statics(version_obj: VersionModel) -> None:
                     log.debug(f'dst -> {dst}')
             else:
                 # 创建软链接
+                log.debug(f'创建软链接 -> {src} -> {dst}')
                 os.symlink(src, dst)
 
 
