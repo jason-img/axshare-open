@@ -347,7 +347,7 @@ function onAddVersionConfirm() {
   }
 
   const data = {
-    version_name: addingText.value,
+    name: addingText.value,
     axure_version: docInfo.axureVersion,
     project_code: formObj.project.code,
   }
