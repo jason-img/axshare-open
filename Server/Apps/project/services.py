@@ -13,7 +13,7 @@ from .models import VersionModel, ProjectModel
 from Apps.user.models import UserModel
 
 
-def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
+async def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
     """
     将主分支变基到指定分支（即从lock_code 目录移到版本根目录）
     :param version_obj: VersionModel 对象
@@ -70,7 +70,7 @@ async def save_sync_files(fs, project_code: str, version_code: str, lock_code: i
 
 async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_version) -> None:
     """
-    TODO 物理删除指定目录的目录或文件（无备份）
+    TODO 更新Axure 静态文件链接
     :param version_obj: 要修改的版本Model
     :param new_axure_version: 新的axure 版本
     :return: None
@@ -140,7 +140,7 @@ def clean_old_temp_file(project_code: str, version_code: str | None = None) -> N
     pass
 
 
-def link_axure_base_file(version_obj: VersionModel) -> None:
+async def link_axure_statics(version_obj: VersionModel) -> None:
     """
     将对应版本的Axure plugins、resources 目录链接到项目
     :param version_obj: VersionModel
@@ -167,7 +167,7 @@ def link_axure_base_file(version_obj: VersionModel) -> None:
                 os.symlink(src, dst)
 
 
-def inject_html_file(version_root: str, html_title: str, axure_version: int = 9) -> None:
+async def inject_html_file(version_root: str, html_title: str, axure_version: int = 9) -> None:
     """
     更新版本start.html文件，注入js、css
     :param version_root: 版本根目录

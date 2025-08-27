@@ -15,18 +15,19 @@ from fastapi import (
     BackgroundTasks
 )
 
-from Apps.user.models import UserModel
-from Apps.user.services import get_current_active_user
 from config import UPLOAD_DIR
 from log import log
+from Apps.schemas import ResponseSchema
+from Apps.user.models import UserModel
+from Apps.user.services import get_current_active_user
 from .apis_comm import get_version, get_version_and_check_lock, release_lock
-from .services import link_axure_base_file, rebase_temp_file, inject_html_file, delete_temp_file, \
+from .services import link_axure_statics, rebase_temp_file, inject_html_file, delete_temp_file, \
     update_project_sync_date, save_sync_files
 
 router = APIRouter()
 
 
-@router.post('/get_start', response_model=dict, description='开始同步项目文件')
+@router.post('/get_start', response_model=ResponseSchema, description='开始同步项目文件')
 async def sync_start(
         *,
         project_code: str = Body(),
@@ -35,7 +36,7 @@ async def sync_start(
         force_sync: Annotated[bool, Body()] = False,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    version_obj = await get_version(current_user, {'project_code': project_code, 'code': version_code})
+    version_obj = await get_version(current_user, {'project_code': project_code, 'code': version_code, 'deleted': False})
     if version_obj.disabled:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '版本已停用，无法同步！')
 
@@ -54,11 +55,10 @@ async def sync_start(
     version_obj.modified_by = current_user.uid
     await version_obj.save()
 
-    # return {'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code, 'user_id': current_user.uid}
-    return {'code': 0, 'msg': 'ok', 'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code}
+    return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})
 
 
-@router.post("/upload", response_model=dict)
+@router.post("/upload", response_model=ResponseSchema)
 async def sync_upload(
         *,
         project_code: str = Body(),
@@ -74,12 +74,10 @@ async def sync_upload(
     # 异步保存文件
     background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
 
-    # await save_sync_files(files, project_code, version_code, lock_code)
-
-    return {'code': 0, 'msg': 'ok', 'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code}
+    return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})
 
 
-@router.post('/success', response_model=dict, description='项目文件同步成功')
+@router.post('/success', response_model=ResponseSchema, description='项目文件同步成功')
 async def sync_success(
         *,
         project_code: str = Body(),
@@ -95,15 +93,16 @@ async def sync_success(
     version_obj.axure_version = axure_version
 
     # 从lock_code 目录移到版本根目录
-    # background_tasks.add_task(rebase_temp_file, project_code, version_code, lock_code, axure_version)
-    rebase_temp_file(version_obj, lock_code)
+    background_tasks.add_task(rebase_temp_file, deepcopy(version_obj), lock_code)
 
     # 注入js、css，修改plugins、resources 链接
-    inject_html_file(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code), version_obj.name,
-                     version_obj.axure_version)
+    background_tasks.add_task(inject_html_file,
+                              os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code),
+                              version_obj.name,
+                              version_obj.axure_version)
 
     # 将对应版本的Axure plugins、resources 目录链接到项目
-    # link_axure_base_file(version_obj)
+    background_tasks.add_task(link_axure_statics, deepcopy(version_obj))
 
     # 释放锁
     version_obj.last_sync_lock_code = version_obj.lock_code
@@ -116,7 +115,7 @@ async def sync_success(
     # 更新项目的同步时间
     background_tasks.add_task(update_project_sync_date, current_user, project_code)
 
-    return {'code': 0, 'msg': 'ok', 'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code}
+    return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})
 
 
 @router.post("/rollback", response_model=dict, description='同步失败，回退项目版本分支')
@@ -137,4 +136,4 @@ async def sync_rollback(
     # 释放锁
     background_tasks.add_task(release_lock, current_user, project_code, version_code, lock_code)
 
-    return {'code': 0, 'msg': 'ok', 'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code}
+    return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})

@@ -667,7 +667,7 @@ async function doSyncGetStart(force_sync) {
       'force_sync': !!force_sync,
     })
 
-    return res.data.lock_code
+    return res.data.data.lock_code
   } catch (e) {
     await onSyncError(e)
   }
@@ -699,7 +699,7 @@ function doRollback() {
     'version_code': formObj.version['code'],
     'lock_code': sync_lock_code,
   }).then(response => {
-    console.info('doRollback success! ->', response)
+    console.info('doRollback success! ->', response.data)
   }).catch(e => {
     console.info('doRollback failed! ->', e)
   })
