@@ -22,7 +22,7 @@ from .apis_comm import get_version
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
 from .schemas import GetVersionRes, EditeVersionReq
-from .services import physical_remove_dir, link_new_version_axure_statics, change_version_code
+from .services import physical_remove_dir, link_new_version_axure_statics, rename_dir
 from ..schemas import ResponseSchema
 
 router = APIRouter()
@@ -155,9 +155,13 @@ async def version_edit(
         if version_obj.code == '0':
             # 主干版本禁止修改Code
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='主干版本禁止修改Code')
-
-        # 修改Version 目录名
-        background_tasks.add_task(change_version_code, version_obj, data.code)
+        elif await VersionModel.exists(code=data.code, project_code=version_obj.project_code):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail="版本Code 已存在！")
+        else:
+            # 修改Version 目录名
+            background_tasks.add_task(rename_dir,
+                                      os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code),
+                                      os.path.join(config.UPLOAD_DIR, version_obj.project_code, data.code))
 
     # 更新modified 信息
     version_obj.modified_by = current_user.uid
@@ -183,7 +187,8 @@ async def version_delete(
         background_tasks: BackgroundTasks
 ):
     version_obj = await get_version(current_user, {'id': version_id})
-    background_tasks.add_task(physical_remove_dir, os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code))
+    background_tasks.add_task(physical_remove_dir,
+                              os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code))
     log.warning(f'删除版本 -> {version_obj}')
     await version_obj.delete()
     return ResponseSchema(message='删除成功')

@@ -24,7 +24,7 @@ from .apis_comm import get_project
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
 from .schemas import GetProjectRes, EditProjectReq, CreateProjectReq, DeleteProjectReq
-from .services import physical_remove_dir, change_project_code
+from .services import physical_remove_dir, rename_dir
 
 router = APIRouter()
 
@@ -137,7 +137,12 @@ async def project_edit(
     log.warning(f'project_edit -> {data_dict}')
 
     if data.code is not None and data.code != project_obj.code:
-        background_tasks.add_task(change_project_code, project_obj, data.code)
+        if await ProjectModel.exists(code=data.code):
+            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='项目编码已存在')
+        else:
+            background_tasks.add_task(rename_dir,
+                                      os.path.join(config.UPLOAD_DIR, project_obj.code),
+                                      os.path.join(config.UPLOAD_DIR, data.code))
 
     # 更新modified 信息
     project_obj.modified_by = current_user.uid
