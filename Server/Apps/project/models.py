@@ -75,6 +75,9 @@ class VersionModel(Model):
     class Meta:
         table = "versions"
         table_description = "项目版本表"
+        unique_together = [
+            ["project_code", "code"]
+        ]  # 联合唯一约束
         ordering = ["-modified_at"]
 
     def __str__(self):
