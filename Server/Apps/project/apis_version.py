@@ -22,7 +22,7 @@ from .apis_comm import get_version
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
 from .schemas import GetVersionRes, EditeVersionReq
-from .services import physical_remove_dir, link_new_version_axure_statics, rename_dir
+from .services import delete_dir, link_new_version_axure_statics, rename_dir
 from ..schemas import ResponseSchema
 
 router = APIRouter()
@@ -187,7 +187,7 @@ async def version_delete(
         background_tasks: BackgroundTasks
 ):
     version_obj = await get_version(current_user, {'id': version_id})
-    background_tasks.add_task(physical_remove_dir,
+    background_tasks.add_task(delete_dir,
                               os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code))
     log.warning(f'删除版本 -> {version_obj}')
     await version_obj.delete()

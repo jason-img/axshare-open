@@ -84,7 +84,7 @@ async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_ve
         if os.path.exists(link) or os.path.islink(link):
             try:
                 if SYS_TYPE == 'Windows':
-                    await physical_remove_dir(link)
+                    await delete_dir(link)
                 else:
                     os.remove(link)
             except Exception as e:
@@ -107,7 +107,7 @@ async def rename_dir(old_name_path: str, new_name_path: str) -> None:
     os.rename(old_name_path, new_name_path)
 
 
-async def physical_remove_dir(path: str) -> None:
+async def delete_dir(path: str) -> None:
     """
     物理删除指定目录的目录或文件（无备份）
     :param path: 要删除的目录
@@ -124,6 +124,15 @@ async def physical_remove_dir(path: str) -> None:
         log.error(f'删除失败，目录不存在 -> {path}')
 
 
+async def backup_dir(source_path: str, target_filepath: str) -> None:
+    """
+    将目录备份到指定路径
+    :param source_path: 需要备份的目录路径
+    :param target_filepath: 备份文件路径
+    :return: None
+    """
+
+
 def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> None:
     """
     删除指定分支
@@ -134,7 +143,7 @@ def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> No
     """
     log.debug('delete_temp_file...')
 
-    physical_remove_dir(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
+    delete_dir(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
 
 
 def clean_old_temp_file(project_code: str, version_code: str | None = None) -> None:

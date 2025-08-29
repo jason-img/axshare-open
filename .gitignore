@@ -3,6 +3,7 @@
 node_modules
 static
 upload
+backup
 logs
 __pycache__
 migrations

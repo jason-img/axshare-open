@@ -24,7 +24,7 @@ from .apis_comm import get_project
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
 from .schemas import GetProjectRes, EditProjectReq, CreateProjectReq, DeleteProjectReq
-from .services import physical_remove_dir, rename_dir
+from .services import delete_dir, rename_dir
 
 router = APIRouter()
 
@@ -171,7 +171,7 @@ async def project_delete(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '项目中有版本，禁止删除！')
 
     project_obj = await get_project(current_user, {'code': code})
-    background_tasks.add_task(physical_remove_dir, os.path.join(config.UPLOAD_DIR, project_obj.code))
+    background_tasks.add_task(delete_dir, os.path.join(config.UPLOAD_DIR, project_obj.code))
     log.warning(f'删除项目 -> {project_obj.to_dict()}')
     await project_obj.delete()
     return ResponseSchema(message='删除成功')

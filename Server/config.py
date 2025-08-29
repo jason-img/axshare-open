@@ -48,6 +48,8 @@ STATIC_DIR: str = create_path('static', BASE_PATH)
 UPLOAD_PATH: str = "/upload"
 # 上传文件目录
 UPLOAD_DIR: str = create_path('upload', BASE_PATH) if IS_DEV else os.getenv('UPLOAD_DIR')
+# 上传文件备份目录
+DISABLED_BACKUP_DIR: str = create_path('backup', BASE_PATH) if IS_DEV else os.getenv('DISABLED_BACKUP_DIR')
 # 分享路径
 SHARE_PATH: str = "/share"
 
