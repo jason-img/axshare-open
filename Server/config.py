@@ -52,6 +52,8 @@ UPLOAD_DIR: str = create_path('upload', BASE_PATH) if IS_DEV else os.getenv('UPL
 DISABLED_BACKUP_DIR: str = create_path('backup', BASE_PATH) if IS_DEV else os.getenv('DISABLED_BACKUP_DIR')
 # 分享路径
 SHARE_PATH: str = "/share"
+# 静态文件注入方式：LINK=软链，INJECT=注入static 地址到start.html
+STATIC_INJECT_TYPE: str = 'INJECT' if IS_DEV else os.getenv('STATIC_INJECT_TYPE')
 
 """
 TokenSchema

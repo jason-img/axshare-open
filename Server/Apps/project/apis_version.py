@@ -22,7 +22,8 @@ from .apis_comm import get_version
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
 from .schemas import GetVersionRes, EditeVersionReq
-from .services import delete_dir_or_file, link_new_version_axure_statics, rename_dir, create_tar_gz, extract_tar_gz
+from .services import delete_dir_or_file, link_new_version_axure_statics, rename_dir, create_tar_gz, extract_tar_gz, \
+    change_inject_html_file
 from ..schemas import ResponseSchema
 
 router = APIRouter()
@@ -121,6 +122,7 @@ async def version_create(
         teamwork_names=project_obj.teamwork_names,
         share_pwd=project_obj.share_pwd,
         axure_version=axure_version,
+        static_inject_type=config.STATIC_INJECT_TYPE,
         disabled=False,
         deleted=False,
         modified_by=current_user.uid,
@@ -149,7 +151,12 @@ async def version_edit(
     if data.axure_version is not None and data.axure_version != version_obj.axure_version:
         # 重新链接axure 静态文件
         background_tasks.add_task(link_new_version_axure_statics, version_obj, data.axure_version)
-        # TODO 还有html 引用的static地址 要修改
+
+        # 如果静态文件是注入到HTML的，则修改注入
+        if version_obj.static_inject_type == 'INJECT':
+            background_tasks.add_task(change_inject_html_file,
+                                      os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code),
+                                      version_obj.axure_version, data.axure_version)
 
     # 修改Code
     if data.code is not None and data.code != version_obj.code:

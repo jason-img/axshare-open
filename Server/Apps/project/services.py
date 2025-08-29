@@ -310,3 +310,14 @@ async def inject_html_file(version_root: str, html_title: str, axure_version: in
 
             # 截断多余内容（如果新内容比原内容短）
             f.truncate()
+
+
+async def change_inject_html_file(version_root: str, old_ax_version: int, new_ax_version: int) -> None:
+    """
+    TODO 修改Axure 版本后，修改通过def inject_html_file() 注入的静态文件地址
+    :param version_root: 版本根目录
+    :param old_ax_version: 旧Axure 版本
+    :param new_ax_version: 新Axure 版本
+    :return: None
+    """
+    log.error(f'TODO change_inject_html_file -> {old_ax_version} -> {new_ax_version}, {version_root}')

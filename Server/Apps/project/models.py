@@ -69,6 +69,7 @@ class VersionModel(Model):
     lock_owner: int = fields.IntField(default=0, index=True, description='锁定用户')
     last_sync_lock_code: int = fields.BigIntField(default=0, index=True, description='最近一次更新使用的锁定码')
     backup_file: str | None = fields.CharField(null=True, max_length=255, description='停用后版本目录备份文件名')
+    static_inject_type: str = fields.CharField(max_length=25, description='静态文件注入方式：LINK=软链，INJECT=注入')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')
     deleted: bool = fields.BooleanField(default=False, index=True, description='是否删除')
     modified_by: int = fields.IntField(index=True, description='最近修改用户ID')

@@ -15,7 +15,7 @@ from fastapi import (
     BackgroundTasks
 )
 
-from config import UPLOAD_DIR
+from config import UPLOAD_DIR, STATIC_INJECT_TYPE
 from log import log
 from Apps.schemas import ResponseSchema
 from Apps.user.models import UserModel
@@ -36,7 +36,8 @@ async def sync_start(
         force_sync: Annotated[bool, Body()] = False,
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    version_obj = await get_version(current_user, {'project_code': project_code, 'code': version_code, 'deleted': False})
+    version_obj = await get_version(current_user,
+                                    {'project_code': project_code, 'code': version_code, 'deleted': False})
     if version_obj.disabled:
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '版本已停用，无法同步！')
 
@@ -92,17 +93,20 @@ async def sync_success(
 
     version_obj.axure_version = axure_version
 
+    version_obj.static_inject_type = STATIC_INJECT_TYPE
+
+    if version_obj.static_inject_type == 'INJECT':
+        # 注入js、css，修改plugins、resources 链接
+        background_tasks.add_task(inject_html_file,
+                                  os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code),
+                                  version_obj.name,
+                                  version_obj.axure_version)
+    elif version_obj.static_inject_type == 'STATIC':
+        # 将对应版本的Axure plugins、resources 目录链接到项目
+        background_tasks.add_task(link_axure_statics, deepcopy(version_obj))
+
     # 从lock_code 目录移到版本根目录
     background_tasks.add_task(rebase_temp_file, deepcopy(version_obj), lock_code)
-
-    # 注入js、css，修改plugins、resources 链接
-    background_tasks.add_task(inject_html_file,
-                              os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code),
-                              version_obj.name,
-                              version_obj.axure_version)
-
-    # 将对应版本的Axure plugins、resources 目录链接到项目
-    background_tasks.add_task(link_axure_statics, deepcopy(version_obj))
 
     # 释放锁
     version_obj.last_sync_lock_code = version_obj.lock_code
