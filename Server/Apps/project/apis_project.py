@@ -24,7 +24,7 @@ from .apis_comm import get_project
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
 from .schemas import GetProjectRes, EditProjectReq, CreateProjectReq, DeleteProjectReq
-from .services import delete_dir, rename_dir
+from .services import delete_dir_or_file, rename_dir, create_tar_gz, extract_tar_gz
 
 router = APIRouter()
 
@@ -132,17 +132,52 @@ async def project_edit(
     # 非密码分享，清空密码
     data.share_pwd = data.share_pwd if data.shared == ShareStatus.PrivateShared else ''
 
-    # 过滤掉前段未传的、为None的字段，以及ID
+    # 过滤掉前端未传的、为None的字段，以及ID
     data_dict = data.model_dump(exclude_unset=True, exclude_none=True, exclude={'id'})
     log.warning(f'project_edit -> {data_dict}')
 
+    # 修改Code
     if data.code is not None and data.code != project_obj.code:
         if await ProjectModel.exists(code=data.code):
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='项目编码已存在')
         else:
+            project_root = os.path.join(config.UPLOAD_DIR, project_obj.code)
             background_tasks.add_task(rename_dir,
-                                      os.path.join(config.UPLOAD_DIR, project_obj.code),
+                                      project_root,
                                       os.path.join(config.UPLOAD_DIR, data.code))
+
+            # 修改VersionModel.project_code
+            await VersionModel.filter(project_code=project_obj.code).update(project_code=data.code)
+
+            # 先更新Code，以免后面的代码取到旧的
+            # TODO 修改Code 同时停用的话，如何保证前一个任务执行完再执行后一个任务？
+            #   停用状态下修改Code，恢复时如何处理？
+            project_obj.code = data.code
+
+    # 修改状态（备份 or 还原主目录）
+    if data.disabled is not None and data.disabled != project_obj.disabled:
+        # 停用，将项目目录压缩备份
+        if data.disabled:
+            backup_filename = f'{datetime.now().strftime('%Y-%m-%d')}.{project_obj.code}.tar.gz'
+            backup_path = os.path.join(config.DISABLED_BACKUP_DIR, backup_filename)
+            project_root = os.path.join(config.UPLOAD_DIR, project_obj.code)
+
+            background_tasks.add_task(create_tar_gz, project_root, backup_path)
+            # 记录备份文件名
+            project_obj.backup_file = backup_filename
+        # 启用，从备份中恢复项目目录
+        else:
+            if project_obj.backup_file is not None:
+                backup_filename = project_obj.backup_file
+                if backup_filename.split('.')[1] == project_obj.code:
+                    backup_path = os.path.join(config.DISABLED_BACKUP_DIR, backup_filename)
+
+                    background_tasks.add_task(extract_tar_gz, backup_path, config.UPLOAD_DIR)
+
+                    # 清除备份文件名
+                    project_obj.backup_file = None
+                else:
+                    log.error('项目Code 已改变，无法恢复！')
 
     # 更新modified 信息
     project_obj.modified_by = current_user.uid
@@ -152,7 +187,7 @@ async def project_edit(
 
     # TODO
     # 1. 启用、停用：
-    #   - 目录更名？
+    #   - 目录更名？✅
     #   - 超过一定时间后清理文件？
     # 2. 修改所有者
     # 3. 修改团队成员
@@ -171,7 +206,7 @@ async def project_delete(
         raise HTTPException(status.HTTP_400_BAD_REQUEST, '项目中有版本，禁止删除！')
 
     project_obj = await get_project(current_user, {'code': code})
-    background_tasks.add_task(delete_dir, os.path.join(config.UPLOAD_DIR, project_obj.code))
+    background_tasks.add_task(delete_dir_or_file, os.path.join(config.UPLOAD_DIR, project_obj.code))
     log.warning(f'删除项目 -> {project_obj.to_dict()}')
     await project_obj.delete()
     return ResponseSchema(message='删除成功')

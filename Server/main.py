@@ -4,7 +4,7 @@ import config
 from middleware import add_middleware
 from router import add_router
 from logging import DEBUG, INFO
-from log import Loggers
+from log import Loggers, log
 
 
 # from event import add_event_handle
@@ -55,6 +55,8 @@ register_tortoise(
 )
 
 if __name__ == '__main__':
+    log.debug(config.SYS_TYPE)
+
     import uvicorn
 
     c = uvicorn.Config(app, host="127.0.0.1", port=8000)

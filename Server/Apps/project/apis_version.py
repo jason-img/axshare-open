@@ -22,7 +22,7 @@ from .apis_comm import get_version
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
 from .schemas import GetVersionRes, EditeVersionReq
-from .services import delete_dir, link_new_version_axure_statics, rename_dir
+from .services import delete_dir_or_file, link_new_version_axure_statics, rename_dir, create_tar_gz, extract_tar_gz
 from ..schemas import ResponseSchema
 
 router = APIRouter()
@@ -149,6 +149,7 @@ async def version_edit(
     if data.axure_version is not None and data.axure_version != version_obj.axure_version:
         # 重新链接axure 静态文件
         background_tasks.add_task(link_new_version_axure_statics, version_obj, data.axure_version)
+        # TODO 还有html 引用的static地址 要修改
 
     # 修改Code
     if data.code is not None and data.code != version_obj.code:
@@ -163,6 +164,43 @@ async def version_edit(
                                       os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code),
                                       os.path.join(config.UPLOAD_DIR, version_obj.project_code, data.code))
 
+            # 先更新Code，以免后面的代码取到旧的
+            version_obj.code = data.code
+
+    # 修改状态（备份 or 还原主目录）
+    if data.disabled is not None and data.disabled != version_obj.disabled:
+        # 停用，将项目目录压缩备份
+        if data.disabled:
+            log.warning('停用，将项目目录压缩备份')
+            backup_filename = f'{datetime.now().strftime('%Y-%m-%d')}.{version_obj.project_code}.{version_obj.code}.tar.gz'
+            backup_path = os.path.join(config.DISABLED_BACKUP_DIR, backup_filename)
+            version_root = os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code)
+
+            background_tasks.add_task(create_tar_gz, version_root, backup_path)
+            # 记录备份文件名
+            version_obj.backup_file = backup_filename
+        # 启用，从备份中恢复项目目录
+        else:
+            log.warning('启用，从备份中恢复项目目录')
+            if version_obj.backup_file is not None:
+                backup_filename = version_obj.backup_file
+                _txt = backup_filename.split('.')
+                if len(_txt) == 5:
+                    backup_project_code = _txt[1]
+                    backup_version_code = _txt[2]
+                    if backup_project_code == version_obj.project_code and backup_version_code == version_obj.code:
+                        backup_path = os.path.join(config.DISABLED_BACKUP_DIR, backup_filename)
+
+                        background_tasks.add_task(extract_tar_gz, backup_path,
+                                                  os.path.join(config.UPLOAD_DIR, version_obj.project_code))
+
+                        # 清除备份文件名
+                        version_obj.backup_file = None
+                    else:
+                        log.error('项目Code 或版本Code 已改变，无法恢复！')
+                else:
+                    log.error('备份文件名不符合规范，无法恢复！')
+
     # 更新modified 信息
     version_obj.modified_by = current_user.uid
     version_obj.modified_at = datetime.now()
@@ -171,7 +209,7 @@ async def version_edit(
 
     # TODO
     # 1. 启用、停用：
-    #   - 目录更名？
+    #   - 目录更名？✅
     #   - 超过一定时间后清理文件？
     # 2. 修改所有者
     # 3. 修改团队成员
@@ -187,7 +225,7 @@ async def version_delete(
         background_tasks: BackgroundTasks
 ):
     version_obj = await get_version(current_user, {'id': version_id})
-    background_tasks.add_task(delete_dir,
+    background_tasks.add_task(delete_dir_or_file,
                               os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code))
     log.warning(f'删除版本 -> {version_obj}')
     await version_obj.delete()

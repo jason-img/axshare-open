@@ -1,16 +1,17 @@
-import os
 import glob
+import os
 import shutil
+import tarfile
 from datetime import datetime
 
 from bs4 import BeautifulSoup, Comment
 
-from log import log
-from Utils.utils import move_dir_to_parent
-from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE, IS_DEBUG
-from .apis_comm import get_project
-from .models import VersionModel, ProjectModel
 from Apps.user.models import UserModel
+from Utils.utils import move_dir_to_parent
+from config import UPLOAD_DIR, STATIC_DIR, SYS_TYPE
+from log import log
+from .apis_comm import get_project
+from .models import VersionModel
 
 axure_static_dirs = ['plugins', 'resources']
 
@@ -84,7 +85,7 @@ async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_ve
         if os.path.exists(link) or os.path.islink(link):
             try:
                 if SYS_TYPE == 'Windows':
-                    await delete_dir(link)
+                    await delete_dir_or_file(link)
                 else:
                     os.remove(link)
             except Exception as e:
@@ -98,39 +99,96 @@ async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_ve
 
 async def rename_dir(old_name_path: str, new_name_path: str) -> None:
     """
-    修改Version code
+    更名目录
     :param old_name_path: 旧名字 路径
     :param new_name_path: 新名字 路径
     :return: None
     """
-    log.error('rename_dir...')
+    log.error(f'更名目录, {old_name_path} -> {new_name_path}')
     os.rename(old_name_path, new_name_path)
 
 
-async def delete_dir(path: str) -> None:
+async def delete_dir_or_file(dir_or_file: str) -> None:
     """
     物理删除指定目录的目录或文件（无备份）
-    :param path: 要删除的目录
+    :param dir_or_file: 要删除的目录
     :return: None
     """
-    log.warning(f'物理删除 -> {path}')
-    if os.path.exists(path):
+    log.warning(f'物理删除 -> {dir_or_file}')
+    if os.path.exists(dir_or_file):
         try:
-            shutil.rmtree(path)
+            shutil.rmtree(dir_or_file)
         except Exception as e:
             raise e
         log.warning('删除成功')
     else:
-        log.error(f'删除失败，目录不存在 -> {path}')
+        log.error(f'删除失败，目录不存在 -> {dir_or_file}')
 
 
-async def backup_dir(source_path: str, target_filepath: str) -> None:
+async def create_tar_gz(source_dir: str, output_file: str, exclude_patterns: list = None,
+                        del_target_if_exists: bool = True) -> None:
     """
-    将目录备份到指定路径
-    :param source_path: 需要备份的目录路径
-    :param target_filepath: 备份文件路径
+    将目录打包为 .tar.gz 文件
+    :param source_dir: 要打包的源目录路径
+    :param output_file: 输出的 .tar.gz 文件路径
+    :param exclude_patterns: 要排除的模式列表
+    :param del_target_if_exists: 目标文件如果存在则删除，默认：是
     :return: None
     """
+    log.debug(f'create_tar_gz: {source_dir} -> {output_file}')
+    if not os.path.exists(source_dir):
+        log.error(f'打包失败，{source_dir} 不存在！')
+        return
+
+    # 目标文件如果存在，则删除
+    if del_target_if_exists and os.path.exists(output_file):
+        await delete_dir_or_file(output_file)
+
+    if exclude_patterns is None:
+        exclude_patterns = ['.git', '__pycache__', '.DS_Store', 'Thumbs.db']
+
+    def filter_func(tarinfo):
+        # 排除隐藏文件和特定目录
+        base_name = os.path.basename(tarinfo.name)
+        if any(pattern in base_name for pattern in exclude_patterns):
+            return None
+        return tarinfo
+
+    try:
+        with tarfile.open(output_file, 'w:gz') as tar:
+            tar.add(source_dir, arcname=os.path.basename(source_dir), filter=filter_func)
+        log.debug(f"成功打包 {source_dir} 为 {output_file}")
+        # 删除原文件
+        await delete_dir_or_file(source_dir)
+    except Exception as e:
+        log.error(f"打包失败: {e}")
+
+
+async def extract_tar_gz(pkg_filepath: str, extract_path: str = '.') -> None:
+    """
+    解压 .tar.gz 文件
+    :param pkg_filepath: .tar.gz 文件路径
+    :param extract_path: 解压目标路径，默认为当前目录
+    :return: None
+    """
+    log.debug(f'extract_tar_gz -> {pkg_filepath}')
+    if not os.path.exists(pkg_filepath):
+        log.error(f'文件不存在 -> {pkg_filepath}')
+        return
+
+    try:
+        with tarfile.open(pkg_filepath, 'r:gz') as tar:
+            tar.extractall(extract_path)
+        log.debug(f"成功解压 {pkg_filepath} 到 {extract_path}")
+    except Exception as e:
+        log.error(e)
+        return
+
+    try:
+        log.debug('删除压缩文件')
+        os.remove(pkg_filepath)
+    except Exception as e:
+        log.error(e)
 
 
 def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> None:
@@ -143,7 +201,7 @@ def delete_temp_file(project_code: str, version_code: str, lock_code: int) -> No
     """
     log.debug('delete_temp_file...')
 
-    delete_dir(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
+    delete_dir_or_file(os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code)))
 
 
 def clean_old_temp_file(project_code: str, version_code: str | None = None) -> None:
@@ -177,12 +235,14 @@ async def link_axure_statics(version_obj: VersionModel) -> None:
                     shutil.copytree(src, dst)
                 except Exception as e:
                     log.debug(e)
-                    log.debug(f'src -> {src}')
-                    log.debug(f'dst -> {dst}')
+                    log.debug(f'src: {src} -> dst: {dst}')
             else:
                 # 创建软链接
-                log.debug(f'创建软链接 -> {src} -> {dst}')
-                os.symlink(src, dst)
+                log.debug(f'创建软链接: {src} -> {dst}')
+                try:
+                    os.symlink(src, dst)
+                except Exception as e:
+                    log.error(e)
 
 
 async def inject_html_file(version_root: str, html_title: str, axure_version: int = 9) -> None:
@@ -196,7 +256,7 @@ async def inject_html_file(version_root: str, html_title: str, axure_version: in
     log.debug('inject_start_html...')
 
     if not os.path.exists(version_root):
-        log.debug(f'inject_start_html 未注入！version_root不存在-> {version_root}')
+        log.error(f'inject_start_html 未注入！version_root不存在-> {version_root}')
         return
 
     with open(os.path.join(version_root, 'start.html'), 'r+', encoding='utf8') as f:
