@@ -23,7 +23,7 @@ from Utils.utils import random_str
 from .apis_comm import get_project
 from .enums import ShareStatus
 from .models import ProjectModel, VersionModel
-from .schemas import GetProjectRes, EditProjectReq, CreateProjectReq, DeleteProjectReq
+from .schemas import GetProjectRes, EditProjectReq, CreateProjectReq
 from .services import delete_dir_or_file, rename_dir, create_tar_gz, extract_tar_gz
 
 router = APIRouter()

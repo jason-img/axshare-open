@@ -16,7 +16,7 @@ from .models import VersionModel
 axure_static_dirs = ['plugins', 'resources']
 
 
-async def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
+def rebase_temp_file(version_obj: VersionModel, lock_code: int) -> None:
     """
     将主分支变基到指定分支（即从lock_code 目录移到版本根目录）
     :param version_obj: VersionModel 对象
@@ -67,11 +67,11 @@ async def save_sync_files(fs, project_code: str, version_code: str, lock_code: i
         filepath = os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code), file.filename)
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
         with open(filepath, mode="wb+") as file_buffer:
-            file_data = await file.read()
+            file_data = file.read()
             file_buffer.write(file_data)
 
 
-async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_version) -> None:
+def link_new_version_axure_statics(version_obj: VersionModel, new_axure_version) -> None:
     """
     更新Axure 静态文件链接
     :param version_obj: 要修改的版本Model
@@ -85,7 +85,7 @@ async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_ve
         if os.path.exists(link) or os.path.islink(link):
             try:
                 if SYS_TYPE == 'Windows':
-                    await delete_dir_or_file(link)
+                    delete_dir_or_file(link)
                 else:
                     os.remove(link)
             except Exception as e:
@@ -94,10 +94,10 @@ async def link_new_version_axure_statics(version_obj: VersionModel, new_axure_ve
             log.error(f'Axure 静态文件链接不存在，无法删除 -> {link}')
 
     version_obj.axure_version = new_axure_version
-    await link_axure_statics(version_obj)
+    link_axure_statics(version_obj)
 
 
-async def rename_dir(old_name_path: str, new_name_path: str) -> None:
+def rename_dir(old_name_path: str, new_name_path: str) -> None:
     """
     更名目录
     :param old_name_path: 旧名字 路径
@@ -108,7 +108,7 @@ async def rename_dir(old_name_path: str, new_name_path: str) -> None:
     os.rename(old_name_path, new_name_path)
 
 
-async def delete_dir_or_file(dir_or_file: str) -> None:
+def delete_dir_or_file(dir_or_file: str) -> None:
     """
     物理删除指定目录的目录或文件（无备份）
     :param dir_or_file: 要删除的目录
@@ -125,8 +125,8 @@ async def delete_dir_or_file(dir_or_file: str) -> None:
         log.error(f'删除失败，目录不存在 -> {dir_or_file}')
 
 
-async def create_tar_gz(source_dir: str, output_file: str, exclude_patterns: list = None,
-                        del_target_if_exists: bool = True) -> None:
+def create_tar_gz(source_dir: str, output_file: str, exclude_patterns: list = None,
+                  del_target_if_exists: bool = True) -> None:
     """
     将目录打包为 .tar.gz 文件
     :param source_dir: 要打包的源目录路径
@@ -142,7 +142,7 @@ async def create_tar_gz(source_dir: str, output_file: str, exclude_patterns: lis
 
     # 目标文件如果存在，则删除
     if del_target_if_exists and os.path.exists(output_file):
-        await delete_dir_or_file(output_file)
+        delete_dir_or_file(output_file)
 
     if exclude_patterns is None:
         exclude_patterns = ['.git', '__pycache__', '.DS_Store', 'Thumbs.db']
@@ -159,12 +159,12 @@ async def create_tar_gz(source_dir: str, output_file: str, exclude_patterns: lis
             tar.add(source_dir, arcname=os.path.basename(source_dir), filter=filter_func)
         log.debug(f"成功打包 {source_dir} 为 {output_file}")
         # 删除原文件
-        await delete_dir_or_file(source_dir)
+        delete_dir_or_file(source_dir)
     except Exception as e:
         log.error(f"打包失败: {e}")
 
 
-async def extract_tar_gz(pkg_filepath: str, extract_path: str = '.') -> None:
+def extract_tar_gz(pkg_filepath: str, extract_path: str = '.') -> None:
     """
     解压 .tar.gz 文件
     :param pkg_filepath: .tar.gz 文件路径
@@ -216,7 +216,7 @@ def clean_old_temp_file(project_code: str, version_code: str | None = None) -> N
     pass
 
 
-async def link_axure_statics(version_obj: VersionModel) -> None:
+def link_axure_statics(version_obj: VersionModel) -> None:
     """
     将对应版本的Axure plugins、resources 目录链接到项目
     :param version_obj: VersionModel
@@ -245,7 +245,7 @@ async def link_axure_statics(version_obj: VersionModel) -> None:
                     log.error(e)
 
 
-async def inject_html_file(version_root: str, html_title: str, axure_version: int = 9) -> None:
+def inject_html_file(version_root: str, html_title: str, axure_version: int = 9) -> None:
     """
     更新版本start.html文件，注入js、css
     :param version_root: 版本根目录
@@ -312,7 +312,7 @@ async def inject_html_file(version_root: str, html_title: str, axure_version: in
             f.truncate()
 
 
-async def change_inject_html_file(version_root: str, old_ax_version: int, new_ax_version: int) -> None:
+def change_inject_html_file(version_root: str, old_ax_version: int, new_ax_version: int) -> None:
     """
     TODO 修改Axure 版本后，修改通过def inject_html_file() 注入的静态文件地址
     :param version_root: 版本根目录

@@ -11,3 +11,6 @@ migrations
 *.bak
 .env
 *.zip
+celerybeat-schedule
+celerybeat-schedule-shm
+celerybeat-schedule-wal
