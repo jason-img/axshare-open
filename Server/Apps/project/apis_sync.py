@@ -73,8 +73,8 @@ async def sync_upload(
     await get_version_and_check_lock(current_user, project_code, version_code, lock_code)
 
     # 异步保存文件
-    background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
-    # await save_sync_files(files, project_code, version_code, lock_code)
+    # background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
+    await save_sync_files(deepcopy(files), project_code, version_code, lock_code)
 
     return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})
 
