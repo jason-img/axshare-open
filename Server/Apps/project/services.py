@@ -53,7 +53,7 @@ async def update_project_sync_date(current_user: UserModel, project_code: str) -
     await project.save()
 
 
-async def save_sync_files(fs, project_code: str, version_code: str, lock_code: int) -> None:
+def save_sync_files(fs, project_code: str, version_code: str, lock_code: int) -> None:
     """
     异步保存上传的文件
     :param fs: 当前用户Model
