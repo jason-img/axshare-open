@@ -60,7 +60,7 @@ async def sync_start(
 
 
 @router.post("/upload", response_model=ResponseSchema)
-async def sync_upload(
+def sync_upload(
         *,
         project_code: str = Body(),
         version_code: Annotated[str, Body(description='版本ID')] = '0',
@@ -70,11 +70,11 @@ async def sync_upload(
         background_tasks: BackgroundTasks
 ):
     # TODO 锁放到redis
-    await get_version_and_check_lock(current_user, project_code, version_code, lock_code)
+    get_version_and_check_lock(current_user, project_code, version_code, lock_code)
 
     # 异步保存文件
-    background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
-    # await save_sync_files(deepcopy(files), project_code, version_code, lock_code)
+    # background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
+    save_sync_files(files, project_code, version_code, lock_code)
 
     return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})
 
