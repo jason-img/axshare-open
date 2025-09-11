@@ -60,7 +60,7 @@ async def sync_start(
 
 
 @router.post("/upload", response_model=ResponseSchema)
-def sync_upload(
+async def sync_upload(
         *,
         project_code: str = Body(),
         version_code: Annotated[str, Body(description='版本ID')] = '0',
@@ -70,11 +70,10 @@ def sync_upload(
         background_tasks: BackgroundTasks
 ):
     # TODO 锁放到redis
-    get_version_and_check_lock(current_user, project_code, version_code, lock_code)
+    await get_version_and_check_lock(current_user, project_code, version_code, lock_code)
 
     # 异步保存文件
-    # background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
-    save_sync_files(files, project_code, version_code, lock_code)
+    background_tasks.add_task(save_sync_files, deepcopy(files), project_code, version_code, lock_code)
 
     return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})
 
@@ -96,6 +95,9 @@ async def sync_success(
 
     version_obj.static_inject_type = STATIC_INJECT_TYPE
 
+    # 从lock_code 目录移到版本根目录
+    background_tasks.add_task(rebase_temp_file, deepcopy(version_obj), lock_code)
+
     if version_obj.static_inject_type == 'INJECT':
         # 注入js、css，修改plugins、resources 链接
         background_tasks.add_task(inject_html_file,
@@ -105,9 +107,6 @@ async def sync_success(
     elif version_obj.static_inject_type == 'STATIC':
         # 将对应版本的Axure plugins、resources 目录链接到项目
         background_tasks.add_task(link_axure_statics, deepcopy(version_obj))
-
-    # 从lock_code 目录移到版本根目录
-    background_tasks.add_task(rebase_temp_file, deepcopy(version_obj), lock_code)
 
     # 释放锁
     version_obj.last_sync_lock_code = version_obj.lock_code
@@ -123,7 +122,7 @@ async def sync_success(
     return ResponseSchema(data={'project_code': project_code, 'version_code': version_code, 'lock_code': lock_code})
 
 
-@router.post("/rollback", response_model=dict, description='同步失败，回退项目版本分支')
+@router.post("/rollback", response_model=ResponseSchema, description='同步失败，回退项目版本分支')
 async def sync_rollback(
         *,
         project_code: str = Body(),

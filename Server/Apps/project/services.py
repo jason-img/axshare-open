@@ -53,7 +53,7 @@ async def update_project_sync_date(current_user: UserModel, project_code: str) -
     await project.save()
 
 
-def save_sync_files(fs, project_code: str, version_code: str, lock_code: int) -> None:
+async def save_sync_files(fs, project_code: str, version_code: str, lock_code: int) -> None:
     """
     异步保存上传的文件
     :param fs: 当前用户Model
@@ -67,7 +67,7 @@ def save_sync_files(fs, project_code: str, version_code: str, lock_code: int) ->
         filepath = os.path.join(UPLOAD_DIR, project_code, version_code, str(lock_code), file.filename)
         os.makedirs(os.path.dirname(filepath), exist_ok=True)
         with open(filepath, mode="wb+") as file_buffer:
-            file_data = file.read()
+            file_data = await file.read()
             file_buffer.write(file_data)
 
 
