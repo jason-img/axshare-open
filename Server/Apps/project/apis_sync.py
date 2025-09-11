@@ -96,22 +96,19 @@ async def sync_success(
     version_obj.static_inject_type = STATIC_INJECT_TYPE
 
     # 从lock_code 目录移到版本根目录
-    # background_tasks.add_task(rebase_temp_file, deepcopy(version_obj), lock_code)
-    rebase_temp_file(version_obj, lock_code)
+    background_tasks.add_task(rebase_temp_file, deepcopy(version_obj), lock_code)
 
-    if version_obj.static_inject_type == 'INJECT':
+    if version_obj.static_inject_type.upper() == 'INJECT':
         # 注入js、css，修改plugins、resources 链接
-        # background_tasks.add_task(inject_html_file,
-        #                           os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code),
-        #                           version_obj.name,
-        #                           version_obj.axure_version)
-        inject_html_file(os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code),
-                         version_obj.name,
-                         version_obj.axure_version)
-    elif version_obj.static_inject_type == 'STATIC':
+        background_tasks.add_task(inject_html_file,
+                                  os.path.join(UPLOAD_DIR, version_obj.project_code, version_obj.code),
+                                  version_obj.name,
+                                  version_obj.axure_version)
+    elif version_obj.static_inject_type.upper() == 'LINK':
         # 将对应版本的Axure plugins、resources 目录链接到项目
-        # background_tasks.add_task(link_axure_statics, deepcopy(version_obj))
-        link_axure_statics(version_obj)
+        background_tasks.add_task(link_axure_statics, deepcopy(version_obj))
+    else:
+        log.error(f'配置无效 -> static_inject_type = {STATIC_INJECT_TYPE}')
 
     # 释放锁
     version_obj.last_sync_lock_code = version_obj.lock_code
