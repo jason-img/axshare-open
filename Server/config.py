@@ -46,9 +46,9 @@ STATIC_DIR: str = create_path('static', BASE_PATH)
 # 上传路径（好像没啥卵用了）
 UPLOAD_PATH: str = "/upload"
 # 上传文件目录
-UPLOAD_DIR: str = create_path('upload', BASE_PATH) if IS_DEV else os.getenv('UPLOAD_DIR')
+UPLOAD_DIR: str = os.getenv('UPLOAD_DIR')
 # 上传文件备份目录
-DISABLED_BACKUP_DIR: str = create_path('backup', BASE_PATH) if IS_DEV else os.getenv('DISABLED_BACKUP_DIR')
+DISABLED_BACKUP_DIR: str = os.getenv('DISABLED_BACKUP_DIR')
 # 分享路径（需要同步修改前端）
 SHARE_PATH: str = "/share"
 # 静态文件注入方式：LINK=软链，INJECT=注入static 地址到start.html
