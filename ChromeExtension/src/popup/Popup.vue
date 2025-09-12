@@ -83,17 +83,21 @@ onBeforeMount(() => {
 </script>
 
 <template>
+  <p style="position:absolute; right:0" ><a href="https://github.com/jason-img/axshare-open" target="_blank" title="github项目地址">
+    <img src="https://img.shields.io/badge/github-axshare%20open-brightgreen.svg" alt="github"></a>
+  </p>
   <main style="min-width: 15rem;">
-    <h3>AxShare Open</h3>
-
+    <h3 >AxShare Open</h3>
     <div v-if="Object.keys(serverList).length !== 0">
-      <h4>Server List</h4>
-      <p v-for="(value, key, index) in serverList">
-        <a class="server-link" :href="key" target="_blank" style="margin: 0">{{ key }}</a>
-        <el-icon class="close-icon" @click="logout(key)" ><DeleteFilled /></el-icon>
+      <h4 style="text-align: left">已记住的服务器</h4>
+      <p v-for="(value, key, index) in serverList" style="text-align: left">
+        <a class="server-link" :href="key" target="_blank" style="margin: 0" title="打开">{{ key }}</a>
+        <el-icon class="close-icon" @click="logout(key)" title="删除服务器">
+          <DeleteFilled />
+        </el-icon>
       </p>
       <p style="margin-top: 25px">
-        <el-button @click="clearStorage" size="small">Clear All</el-button>
+        <el-button @click="clearStorage" size="small" title="清除全部服务器">Clear All</el-button>
       </p>
     </div>
 
@@ -142,6 +146,10 @@ h3 {
   font-weight: 200;
   line-height: 1.2rem;
   margin: 2rem auto;
+}
+
+.close-icon {
+  margin-left: 5px;
 }
 
 .server-link:hover {
