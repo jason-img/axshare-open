@@ -1,0 +1,17 @@
+.filter-container{
+  padding: 2px 2px 2px 2px;
+  height: 50px;
+  border: 1px solid #EBEEF5;
+  border-radius: 4px;
+}
+
+.filter-left-container {
+  padding-top: 2px;
+  float: left;
+}
+
+.filter-right-container {
+  padding-top: 2px;
+  float: right;
+}
+
