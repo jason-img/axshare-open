@@ -26,7 +26,7 @@ class CreateProjectReq(BaseModel):
     teamwork_names: str | None = None
     shared: ShareStatus | None = ShareStatus.PublicShared
     share_pwd: str | None = None
-    disabled: bool | None = None
+    disabled: bool | None = False
 
 
 class EditProjectReq(BaseModel):
