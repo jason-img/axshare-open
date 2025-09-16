@@ -67,8 +67,6 @@ async def project_create(
         req_data: Annotated[CreateProjectReq, Body()],
         current_user: UserModel = Depends(get_current_active_user)
 ):
-    log.warning(f'project_create -> req_date = {req_data}')
-
     if req_data.code is not None and req_data.code != '':
         code = req_data.code
         if not re.match("^[A-Za-z0-9]{" + str(config.CODE_LENGTH) + "}$", code):
@@ -91,7 +89,7 @@ async def project_create(
         teamwork_names=req_data.teamwork_names,
         shared=req_data.shared,
         share_pwd=req_data.share_pwd,
-        disabled=req_data.disabled if req_data.disabled is not None else False,
+        disabled=req_data.disabled,
         deleted=False,
         owner_id=current_user.uid,
         owner_name=current_user.username,
