@@ -67,6 +67,8 @@ async def project_create(
         req_data: Annotated[CreateProjectReq, Body()],
         current_user: UserModel = Depends(get_current_active_user)
 ):
+    log.warning(f'project_create -> req_date = {req_data}')
+
     if req_data.code is not None and req_data.code != '':
         code = req_data.code
         if not re.match("^[A-Za-z0-9]{" + str(config.CODE_LENGTH) + "}$", code):
@@ -109,6 +111,7 @@ async def project_create(
         shared=project_obj.shared,
         share_pwd=project_obj.share_pwd,
         axure_version=None,
+        static_inject_type=config.STATIC_INJECT_TYPE,
         disabled=project_obj.disabled,
         deleted=False,
         modified_by=project_obj.modified_by,
