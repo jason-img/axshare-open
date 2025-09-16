@@ -53,6 +53,8 @@ DISABLED_BACKUP_DIR: str = os.getenv('DISABLED_BACKUP_DIR')
 SHARE_PATH: str = "/share"
 # 静态文件注入方式：LINK=软链，INJECT=注入static 地址到start.html
 STATIC_INJECT_TYPE: str = os.getenv('STATIC_INJECT_TYPE')
+# 默认用户头像
+DEFAULT_AVATAR: str = os.getenv('DEFAULT_AVATAR')
 
 """
 TokenSchema

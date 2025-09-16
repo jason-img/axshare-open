@@ -9,6 +9,7 @@ from fastapi import (
 )
 from fastapi.security import OAuth2PasswordRequestForm
 
+import config
 from log import log
 from config import ACCESS_TOKEN_EXPIRE_DAYS
 from Utils.utils import validate_username, check_password_strength
@@ -76,6 +77,7 @@ async def user_register(form_data: Annotated[OAuth2PasswordRequestForm, Depends(
     user = await UserModel.create(
         username=form_data.username,
         hashed_password=get_password_hash(form_data.password),
+        avatar=config.DEFAULT_AVATAR,
         role=RoleEnum.User
     )
 
