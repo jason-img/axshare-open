@@ -44,7 +44,7 @@ async def sync_start(
     if version_obj.lock_code != 0 and not force_sync:
         raise HTTPException(status.HTTP_423_LOCKED, '其它用户正在同步中，请稍后再试！')
 
-    if version_obj.axure_version != axure_version:
+    if version_obj.axure_version is not None and version_obj.axure_version != axure_version:
         raise HTTPException(status.HTTP_400_BAD_REQUEST,
                             f'本次同步Axure版本{axure_version}，与项目Axure版本={version_obj.axure_version}不匹配')
 
