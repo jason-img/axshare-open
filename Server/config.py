@@ -110,9 +110,6 @@ TORTOISE_ORM: dict = {
                 "database": DB_NAME,
             },
         }
-        # Using a DB_URL string
-        # "sqlite": 'sqlite://db.sqlite3',
-        # "pg": "postgres://postgres:JasonBlue~~@localhost:5432/axshare_open",
     },
     "apps": {
         # models列表

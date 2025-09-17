@@ -3,13 +3,15 @@
 #pipreqs ./ --encoding=utf8  --force
 
 # 安装依赖
-#pip3 install -r requirements.txt --break-system-packages
+pip3 install -r requirements.txt --break-system-packages
+
+# 手动创建数据库
 
 # 初始化数据
-#aerich init -t "config.TORTOISE_ORM"
-#aerich init-db
+aerich init -t "config.TORTOISE_ORM"
+aerich init-db
 
-# ----
+# ----以下为版本更新----
 
 # ORM迁移
 aerich migrate
