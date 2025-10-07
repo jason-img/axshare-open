@@ -30,8 +30,7 @@ export default defineManifest({
         '*://*/*/start.html*',
         '*://*.axhub.im/ax*',
         '*://*.axshare.com/*',
-        '*://*.axure.cloud/*',
-        'file:///*/start.html*',
+        '*://*.axure.cloud/*'
       ],
       js: ['src/contentScript/index.js'],
       run_at: 'document_idle',
@@ -53,9 +52,9 @@ export default defineManifest({
     'notifications',
     'storage',
     'scripting',
-    'debugger',
-    'activeTab',
-    'tabs',
+    // 'debugger',
+    // 'activeTab',
+    // 'tabs',
   ],
   host_permissions: [
     '*://*/start.html*',
@@ -63,6 +62,5 @@ export default defineManifest({
     '*://*.axhub.im/ax*',
     '*://*.axshare.com/*',
     '*://*.axure.cloud/*',
-    'file:///*/start.html*',
   ],
 })
