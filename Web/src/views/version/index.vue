@@ -2,7 +2,7 @@
 import clipboard from 'clipboard'
 import {Message, MessageBox} from 'element-ui'
 import {formatDate} from '@/utils/filters'
-import {getVersionList, addVersion, updateVersion, deleteVersion} from '@/api/version'
+import {getVersionList, addVersion, updateVersion, deleteVersion, cleanVersionHtml} from '@/api/version'
 
 export default {
   name: 'Version',
@@ -112,22 +112,37 @@ export default {
         console.log(error)
       })
     },
-    handleDelete(version) {
-      // 响应【删除】按钮
-      MessageBox.confirm(`您确定要删除版本【${version.name}】吗？`, '删除版本', {
+    handleDelete(data) {
+      const version = data[0]
+      const action = data[1]
+      let msg = ''
+      let title = ''
+      if (action === 'deleteVersion') {
+        msg = `您确定要删除版本【${version.name}】吗？`
+        title = '删除版本'
+      } else if (action === 'cleanHtml') {
+        msg = `您确定要清空版本【${version.name}】的HTML文件吗？`
+        title = '清空版本HTML文件'
+      } else {
+        console.log('未知动作 ->', action)
+        return
+      }
+
+      MessageBox.confirm(msg, title, {
         confirmButtonText: '确定',
         cancelButtonText: '取消',
         type: 'danger'
       }).then(() => {
         console.log(this.formEditData)
-        this.deleteVersion(version.id)
+        this.deleteVersion(version.id, action)
       }).catch(() => {
       })
+
     },
-    deleteVersion(version_id) {
+    deleteVersion(version_id, action = 'deleteVersion') {
       // 删除版本
-      console.log('deleteVersion ->', version_id)
-      deleteVersion({version_id: version_id}).then(response => {
+      console.log('deleteVersion ->', version_id, 'action ->', action)
+      deleteVersion({version_id: version_id, action: action}).then(response => {
         console.log(response)
         this.fetchData()
       })
@@ -336,21 +351,27 @@ export default {
                 circle
               />
             </span>
-            <el-dropdown-menu v-slot="dropdown">
+            <el-dropdown-menu v-slot="dropdown1">
               <el-dropdown-item :command="[scope.row, 'copy']">复制链接</el-dropdown-item>
               <el-dropdown-item :command="[scope.row, 'open']">打开链接</el-dropdown-item>
             </el-dropdown-menu>
           </el-dropdown>
 
-          <el-button
-            type="danger"
-            plain
-            size="mini"
-            icon="el-icon-delete"
-            circle
-            title="删除"
-            @click="handleDelete(scope.row)"
-          />
+          <el-dropdown @command="handleDelete" style="margin: 0 5px;">
+            <span class="el-dropdown-link">
+              <el-button
+                type="danger"
+                plain
+                size="mini"
+                icon="el-icon-delete"
+                circle
+              />
+            </span>
+            <el-dropdown-menu v-slot="dropdown2">
+              <el-dropdown-item :command="[scope.row, 'cleanHtml']">清空HTML文件</el-dropdown-item>
+              <el-dropdown-item :command="[scope.row, 'deleteVersion']">删除版本</el-dropdown-item>
+            </el-dropdown-menu>
+          </el-dropdown>
         </template>
       </el-table-column>
     </el-table>

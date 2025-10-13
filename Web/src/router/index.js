@@ -61,7 +61,7 @@ export const constantRoutes = [
   {
     path: '/',
     component: Layout,
-    redirect: '/project',
+    redirect: '/projects',
     children: [{
       path: 'dashboard',
       name: 'Dashboard',
@@ -71,23 +71,38 @@ export const constantRoutes = [
   },
 
   {
-    path: '/project',
+    path: '/projects',
     component: Layout,
-    redirect: '/project/list',
+    redirect: '/projects/list',
     children: [
       {
         path: 'list',
         name: 'Project',
         component: () => import('@/views/project/index'),
-        meta: { title: 'Project', icon: 'table' }
+        meta: { title: 'Project', icon: 'el-icon-menu' }
       },
       {
         path: ':project_code/version/list',
-        name: 'Version',
+        name: 'Versions',
         hidden: true,
         component: () => import('@/views/version/index'),
-        meta: { title: 'Version', icon: 'table' }
+        meta: { title: 'Versions', icon: 'table' }
       }
+    ]
+  },
+
+  {
+    path: '/Users',
+    component: Layout,
+    roles: ['admin'],
+    redirect: '/Users/list',
+    children: [
+      {
+        path: 'list',
+        name: 'Users',
+        component: () => import('@/views/user/index'),
+        meta: { title: 'Users', icon: 'el-icon-s-custom' }
+      },
     ]
   },
 

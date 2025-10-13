@@ -42,7 +42,7 @@ async def project_list(
     if current_user.role != RoleEnum.Admin or uid is None:
         uid = current_user.uid
 
-    name_query = f"\n  and name regexp '{query}'" if query else ""
+    name_query = f"\n  and name like '%{query}%'" if query else ""
     disabled_query = f'\n  and disabled = {disabled}' if disabled is not None else ''
     shared_query = f"\n  and shared = {shared}" if shared is not None else ''
 

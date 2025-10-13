@@ -12,6 +12,7 @@ class UserModel(Model):
     hashed_password: str = fields.CharField(max_length=255, description='密码hash 值')
     disabled: bool = fields.BooleanField(default=False, description='是否禁用')
     deleted: bool = fields.BooleanField(default=False, index=True, description='是否删除')
+    last_login_at = fields.DatetimeField(null=True, description='最近登录时间')
     modified_at = fields.DatetimeField(auto_now=True)
     created_at = fields.DatetimeField(auto_now_add=True)
 

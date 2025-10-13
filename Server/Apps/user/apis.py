@@ -1,4 +1,4 @@
-from datetime import timedelta
+from datetime import timedelta, datetime
 from typing import Annotated
 
 from fastapi import (
@@ -20,6 +20,7 @@ from .services import (
     authenticate_user,
     create_access_token,
     get_current_active_user,
+    verify_admin,
     get_password_hash
 )
 
@@ -33,6 +34,9 @@ async def user_login(form_data: Annotated[OAuth2PasswordRequestForm, Depends()])
     access_token = create_access_token(
         data={'sub': user.username}, expires_delta=access_token_expires
     )
+
+    user.last_login_at = datetime.now()
+    await user.save()
 
     # return ResponseSchema(data=TokenSchema(access_token=access_token, token_type="Bearer").model_dump())
     return TokenSchema(access_token=access_token, token_type="Bearer")
@@ -91,3 +95,40 @@ async def user_register(form_data: Annotated[OAuth2PasswordRequestForm, Depends(
         )
 
     return user
+
+
+@router.get('/list', response_model=list[UserBaseSchema], description='用户列表')
+async def user_list(
+        query: str | None = None,
+        disabled: bool | None = None,
+        deleted: bool | None = None,
+        role: RoleEnum | None = None,
+        uid: int | None = None,
+        page_number: int = 1,
+        page_size: int = 30,
+        _=Depends(verify_admin)
+):
+    name_query = f"\n  and (username regexp '{query}' or fullname regexp '{query}')" if query else ''
+    disabled_query = f'\n  and disabled = {disabled}' if disabled is not None else ''
+    deleted_query = f'\n  and deleted = {deleted}' if deleted is not None else ''
+    role_query = f"\n  and role = '{role.value}'" if role is not None else ''
+    uid_query = f"\n  and uid = {uid}" if uid is not None else ''
+
+    sql = f"""select * from users 
+    where 1 = 1
+      {name_query}{disabled_query}{deleted_query}{role_query}{uid_query}
+    order by created_at desc limit {page_number - 1}, {page_size};"""
+
+    return await UserModel.raw(sql)
+
+
+@router.post('/update', response_model=UserBaseSchema, description='修改用户')
+async def user_update(form_data: Annotated[OAuth2PasswordRequestForm, Depends()]):
+    # TODO
+    pass
+
+
+@router.post('/avatar/upload', description='上传用户头像')
+async def user_avatar_upload():
+    # TODO
+    pass

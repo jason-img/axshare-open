@@ -1,4 +1,5 @@
 from pydantic import BaseModel
+from datetime import datetime
 
 
 class UserBaseSchema(BaseModel):
@@ -6,8 +7,13 @@ class UserBaseSchema(BaseModel):
     username: str
     fullname: str | None
     avatar: str | None
+    disabled: bool | None = None
+    deleted: bool | None = None
     role: str
     disabled: bool | None
+    last_login_at: datetime | None = None
+    modified_at: datetime | None = None
+    created_at: datetime | None = None
 
 
 class UserSchema(UserBaseSchema):

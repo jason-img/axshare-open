@@ -146,7 +146,7 @@ export default {
     handleViewVersion(project) {
       // 查看版本列表
       this.$router.push({
-        name: 'Version',
+        name: 'Versions',
         params: {
           project_code: project.code,
           project_name: project.name

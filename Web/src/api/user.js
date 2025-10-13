@@ -1,4 +1,5 @@
 import request from '@/utils/request'
+import {params} from "svgo/plugins/prefixIds";
 
 export function login(data) {
   return request({
@@ -27,5 +28,21 @@ export function logout() {
   return request({
     url: '/user/logout',
     method: 'post'
+  })
+}
+
+export function getUserList(params) {
+  return request({
+    url: '/user/list',
+    method: 'get',
+    params: params
+  })
+}
+
+export function updateUser(data) {
+  return request({
+    url: '/user/update',
+    method: 'post',
+    data: data
   })
 }

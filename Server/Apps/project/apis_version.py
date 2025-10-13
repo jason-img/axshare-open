@@ -19,7 +19,7 @@ from Apps.user.enums import RoleEnum
 from Apps.user.services import get_current_active_user
 from Utils.utils import random_str
 from .apis_comm import get_version
-from .enums import ShareStatus
+from .enums import ShareStatus, DeleteVersionActions
 from .models import ProjectModel, VersionModel
 from .schemas import GetVersionRes, EditeVersionReq
 from .services import delete_dir_or_file, link_new_version_axure_statics, rename_dir, create_tar_gz, extract_tar_gz, \
@@ -228,12 +228,19 @@ async def version_edit(
 async def version_delete(
         *,
         version_id: int,
+        action: DeleteVersionActions = DeleteVersionActions.deleteVersion,
         current_user: UserModel = Depends(get_current_active_user),
         background_tasks: BackgroundTasks
 ):
     version_obj = await get_version(current_user, {'id': version_id})
+    log.warning(f'清除版本HTML文件 -> {version_obj}')
     background_tasks.add_task(delete_dir_or_file,
                               os.path.join(config.UPLOAD_DIR, version_obj.project_code, version_obj.code))
-    log.warning(f'删除版本 -> {version_obj}')
-    await version_obj.delete()
+
+    if action == DeleteVersionActions.deleteVersion:
+        log.warning(f'删除版本 -> {version_obj}')
+        await version_obj.delete()
+    elif action == DeleteVersionActions.cleanHtml:
+        version_obj.axure_version = None
+        await version_obj.save()
     return ResponseSchema(message='删除成功')

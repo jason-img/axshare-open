@@ -10,6 +10,7 @@ from tortoise.exceptions import DoesNotExist
 
 import config as cfg
 from log import log
+from .enums import RoleEnum
 from .models import UserModel
 from .schemas import TokenDataSchema
 
@@ -122,3 +123,11 @@ async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)])
 
     log.debug(f'current user -> {user.uid} {user.username}')
     return user
+
+
+async def verify_admin(token: Annotated[str, Depends(oauth2_scheme)]) -> UserModel:
+    current_active_user = await get_current_active_user(token)
+    if current_active_user.role == RoleEnum.Admin:
+        return current_active_user
+    else:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="您无权进行该操作！")
