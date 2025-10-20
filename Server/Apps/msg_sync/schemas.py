@@ -14,3 +14,8 @@ class UpdateMsgSyncReq(BaseModel):
     id: int
     msg: str | None = None
     disabled: bool | None = None
+
+
+class CreateMsgSyncReq(BaseModel):
+    msg: str
+    disabled: bool = False

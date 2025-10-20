@@ -2,7 +2,7 @@ from typing import Annotated
 from datetime import datetime
 from fastapi import HTTPException, status, APIRouter, Body
 from .models import MsgSyncModel
-from .schemas import GetMsgSyncRes, UpdateMsgSyncReq
+from .schemas import GetMsgSyncRes, UpdateMsgSyncReq, CreateMsgSyncReq
 
 router = APIRouter()
 
@@ -28,13 +28,13 @@ order by modified_at desc limit {page_number - 1}, {page_size};"""
 
 
 @router.post('/create', response_model=GetMsgSyncRes, description='创建消息')
-async def create_msg(msg: Annotated[str, Body()]):
-    msg_obj = await MsgSyncModel.create(msg=msg, disabled=False)
+async def create_msg(data: Annotated[CreateMsgSyncReq, Body()]):
+    msg_obj = await MsgSyncModel.create(msg=data.msg, disabled=data.disabled)
     return msg_obj
 
 
 @router.post('/update', response_model=GetMsgSyncRes, description='更新消息')
-async def create_msg(data: Annotated[UpdateMsgSyncReq, Body()]):
+async def update_msg(data: Annotated[UpdateMsgSyncReq, Body()]):
     if data.msg is None and data.disabled is None:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail='消息内容与状态不能同时为空！')
 

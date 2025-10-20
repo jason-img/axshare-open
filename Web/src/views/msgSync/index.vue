@@ -51,7 +51,7 @@ export default {
     },
     handleCreate() {
       this.listLoading = true
-      createMsg({msg: ' '}).then(response => {
+      createMsg({msg: '新消息'}).then(response => {
         this.fetchData()
       }).finally(
         this.listLoading = false
@@ -125,7 +125,7 @@ export default {
           <el-form-item>
             <el-button type="primary" size="mini" @click="fetchData">查询</el-button>
             <el-button size="mini" @click="pageFilter=resetPageFilter()">重置</el-button>
-            <el-button class="add-btn" icon="el-icon-plus" size="mini" @click="handleCreate()">添加</el-button>
+            <el-button class="add-btn" icon="el-icon-plus" size="mini" @click="handleCreate()">新增</el-button>
           </el-form-item>
         </div>
       </el-form>
