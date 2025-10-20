@@ -17,7 +17,7 @@ export function register(data) {
   })
 }
 
-export function getInfo() {
+export function getUserInfo() {
   return request({
     url: '/user/current',
     method: 'get'

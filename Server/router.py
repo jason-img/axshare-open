@@ -1,5 +1,6 @@
 from fastapi import FastAPI
 
+from Apps.msg_sync.apis import router as msg_sync_router
 from Apps.project.apis_project import router as project_router
 from Apps.project.apis_sync import router as sync_router
 from Apps.project.apis_version import router as version_router
@@ -21,7 +22,8 @@ def add_router(app: FastAPI):
         app.mount(STATIC_PATH, StaticFiles(directory=STATIC_DIR), name=STATIC_PATH)
         app.mount(SHARE_PATH, StaticFiles(directory=UPLOAD_DIR), name=SHARE_PATH)
 
-    app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["Users"])
+    app.include_router(msg_sync_router, prefix=f"{GLOBAL_PREFIX}/msg_sync", tags=["MsgSyncs"])
     app.include_router(project_router, prefix=f"{GLOBAL_PREFIX}/project", tags=["Projects"])
-    app.include_router(version_router, prefix=f"{GLOBAL_PREFIX}/version", tags=["Project versions"])
     app.include_router(sync_router, prefix=f"{GLOBAL_PREFIX}/sync", tags=["Project sync"])
+    app.include_router(version_router, prefix=f"{GLOBAL_PREFIX}/version", tags=["Project versions"])
+    app.include_router(user_router, prefix=f"{GLOBAL_PREFIX}/user", tags=["Users"])

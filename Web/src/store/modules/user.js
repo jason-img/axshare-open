@@ -1,6 +1,6 @@
-import { login, logout, getInfo } from '@/api/user'
-import { getToken, setToken, setTokenType, removeToken, getTokenType } from '@/utils/auth'
-import { resetRouter } from '@/router'
+import {login, logout, getUserInfo} from '@/api/user'
+import {getToken, setToken, setTokenType, removeToken, getTokenType} from '@/utils/auth'
+import {resetRouter} from '@/router'
 
 const getDefaultState = () => {
   return {
@@ -34,7 +34,7 @@ const mutations = {
 
 const actions = {
   // 用户登陆
-  login({ commit }, userInfo) {
+  login({commit}, userInfo) {
     return new Promise((resolve, reject) => {
       const formData = new FormData()
       formData.append('username', userInfo.username.trim())
@@ -52,10 +52,10 @@ const actions = {
   },
 
   // 获取用户信息
-  getInfo({ commit, state }) {
+  getInfo({commit, state}) {
     return new Promise((resolve, reject) => {
-      getInfo().then(res => {
-        const { username, avatar } = res
+      getUserInfo().then(res => {
+        const {username, avatar} = res
 
         commit('SET_NAME', username)
         commit('SET_AVATAR', avatar)
@@ -67,7 +67,7 @@ const actions = {
   },
 
   // 用户退出登陆
-  logout({ commit, state }) {
+  logout({commit, state}) {
     return new Promise((resolve, reject) => {
       logout(state.token).then(() => {
         removeToken() // 必须先删除Token
@@ -81,7 +81,7 @@ const actions = {
   },
 
   // 删除token
-  resetToken({ commit }) {
+  resetToken({commit}) {
     return new Promise(resolve => {
       removeToken() // 必须先删除Token
       commit('RESET_STATE')

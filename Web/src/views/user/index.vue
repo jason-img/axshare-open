@@ -45,7 +45,6 @@ export default {
       this.listLoading = true
       const params = this.pageFilter
       getUserList(params).then(response => {
-        console.log(response)
         this.list = response
         if (this.list.length === 0) {
           Message.warning('没有数据可显示！')
@@ -90,7 +89,6 @@ export default {
       // 更新用户
       console.log('editUser ->', this.formEditData)
       updateUser(this.formEditData).then(response => {
-        console.log(response)
         this.fetchData()
         this.dialogEditFormVisible = false
       }).catch(error => {

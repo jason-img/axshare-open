@@ -92,6 +92,8 @@ Tortoise-ORM
 MODELS: list = [
     "Apps.user.models",
     "Apps.project.models",
+    "Apps.msg_sync.models",
+
     # 添加aerich models
     "aerich.models",
 ]

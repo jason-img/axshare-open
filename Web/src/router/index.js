@@ -66,7 +66,7 @@ export const constantRoutes = [
       path: 'dashboard',
       name: 'Dashboard',
       component: () => import('@/views/dashboard/index'),
-      meta: { title: 'Dashboard', icon: 'dashboard' }
+      meta: {title: 'Dashboard', icon: 'dashboard'}
     }]
   },
 
@@ -77,42 +77,56 @@ export const constantRoutes = [
     children: [
       {
         path: 'list',
-        name: 'Project',
+        name: 'Projects',
         component: () => import('@/views/project/index'),
-        meta: { title: 'Project', icon: 'el-icon-menu' }
+        meta: {title: 'Project', icon: 'el-icon-menu'}
       },
       {
         path: ':project_code/version/list',
         name: 'Versions',
         hidden: true,
         component: () => import('@/views/version/index'),
-        meta: { title: 'Versions', icon: 'table' }
+        meta: {title: 'Versions', icon: 'table'}
       }
     ]
   },
 
   {
-    path: '/Users',
+    path: '/users',
     component: Layout,
     roles: ['admin'],
-    redirect: '/Users/list',
+    redirect: '/users/list',
     children: [
       {
         path: 'list',
         name: 'Users',
         component: () => import('@/views/user/index'),
-        meta: { title: 'Users', icon: 'el-icon-s-custom' }
+        meta: {title: 'Users', icon: 'el-icon-s-custom'}
       },
     ]
   },
 
+  {
+    path: '/msg_sync',
+    component: Layout,
+    redirect: '/msg_sync/list',
+    children: [
+      {
+        path: 'list',
+        name: 'msgSync',
+        component: () => import('@/views/msgSync/index'),
+        meta: {title: 'MsgSync', icon: 'el-icon-s-comment'}
+      }
+    ]
+  },
+
   // 404页必须放在最后!!
-  { path: '*', redirect: '/404', hidden: true }
+  {path: '*', redirect: '/404', hidden: true}
 ]
 
 const createRouter = () => new Router({
   mode: 'history', // require service support
-  scrollBehavior: () => ({ y: 0 }),
+  scrollBehavior: () => ({y: 0}),
   routes: constantRoutes
 })
 

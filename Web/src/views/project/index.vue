@@ -1,7 +1,7 @@
 <script>
-import { Message, MessageBox } from 'element-ui'
-import { formatDate } from '@/utils/filters'
-import { getProjectList, addProject, updateProject, deleteProject } from '@/api/project'
+import {Message, MessageBox} from 'element-ui'
+import {formatDate} from '@/utils/filters'
+import {getProjectList, addProject, updateProject, deleteProject} from '@/api/project'
 
 export default {
   name: 'Project',
@@ -22,6 +22,12 @@ export default {
       return statusMap[status]
     },
     formatDate: formatDate
+  },
+  directives: {
+    permission: {
+      // TODO
+
+    }
   },
   data() {
     return {
@@ -57,7 +63,6 @@ export default {
       this.listLoading = true
       const params = this.pageFilter
       getProjectList(params).then(response => {
-        console.log(response)
         this.list = response
         if (this.list.length === 0) {
           Message.warning('没有数据可显示！')
@@ -72,6 +77,7 @@ export default {
         query: undefined,
         disabled: false,
         shared: undefined,
+        user_id: undefined,
         page_number: 1,
         page_size: 30
       }
@@ -100,7 +106,6 @@ export default {
     createProject() {
       // 创建项目
       addProject(this.formEditData).then(response => {
-        console.log(response)
         this.fetchData()
         this.dialogEditFormVisible = false
       }).catch(error => {
@@ -117,7 +122,6 @@ export default {
       // 更新项目
       console.log('editProject ->', data || this.formEditData)
       updateProject(data || this.formEditData).then(response => {
-        console.log(response)
         this.fetchData()
         this.dialogEditFormVisible = false
       }).catch(error => {
@@ -138,8 +142,7 @@ export default {
     deleteProject(project_code) {
       // 删除项目
       console.log('deleteProject ->', project_code)
-      deleteProject({ code: project_code }).then(response => {
-        console.log(response)
+      deleteProject({code: project_code}).then(response => {
         this.fetchData()
       })
     },
@@ -163,7 +166,7 @@ export default {
       <el-form :inline="true" :model="pageFilter" label-width="80px">
         <div class="filter-left-container">
           <el-form-item label="项目名称">
-            <el-input v-model="pageFilter.query" clearable placeholder="项目名称" @change="filterItemChange('query')" />
+            <el-input v-model="pageFilter.query" clearable placeholder="项目名称" @change="filterItemChange('query')"/>
           </el-form-item>
           <el-form-item label="状态">
             <el-select
@@ -172,16 +175,20 @@ export default {
               clearable
               @change="filterItemChange('disabled')"
             >
-              <el-option label="启用" :value="false" />
-              <el-option label="停用" :value="true" />
+              <el-option label="启用" :value="false"/>
+              <el-option label="停用" :value="true"/>
             </el-select>
           </el-form-item>
           <el-form-item label="是否分享">
             <el-select v-model="pageFilter.shared" placeholder="状态" clearable @change="filterItemChange('shared')">
-              <el-option label="未分享" :value="0" />
-              <el-option label="公开分享" :value="1" />
-              <el-option label="密码分享" :value="2" />
+              <el-option label="未分享" :value="0"/>
+              <el-option label="公开分享" :value="1"/>
+              <el-option label="密码分享" :value="2"/>
             </el-select>
+          </el-form-item>
+          <el-form-item label="用户ID" v-permission = "'admin'">
+            <el-input v-model="pageFilter.user_id" clearable placeholder="用户ID"
+                      @change="filterItemChange('user_id')"/>
           </el-form-item>
         </div>
         <div class="filter-right-container">
@@ -244,13 +251,13 @@ export default {
       </el-table-column>
       <el-table-column align="center" prop="last_sync_at" label="最近同步时间" width="170">
         <template v-slot="scope">
-          <i v-if="scope.row.last_sync_at" class="el-icon-time" />
+          <i v-if="scope.row.last_sync_at" class="el-icon-time"/>
           <span>{{ scope.row.last_sync_at | formatDate('yyyy-MM-dd HH:mm:ss') }}</span>
         </template>
       </el-table-column>
       <el-table-column align="center" prop="created_at" label="创建时间" width="170">
         <template v-slot="scope">
-          <i class="el-icon-time" />
+          <i class="el-icon-time"/>
           <span>{{ scope.row.created_at | formatDate('yyyy-MM-dd HH:mm:ss') }}</span>
         </template>
       </el-table-column>
@@ -290,11 +297,11 @@ export default {
     <el-dialog :title="formTitle" :visible.sync="dialogEditFormVisible">
       <el-form :model="formEditData">
         <el-form-item label="项目名称" :label-width="formEditLabelWidth">
-          <el-input v-model="formEditData.name" autocomplete="off" maxlength="25" />
+          <el-input v-model="formEditData.name" autocomplete="off" maxlength="25"/>
         </el-form-item>
         <el-form-item label="项目编码" :label-width="formEditLabelWidth">
           <el-input v-model="formEditData.code" autocomplete="off" :disabled="!canEditCode" maxlength="4">
-            <i class="el-icon-edit" />
+            <i class="el-icon-edit"/>
           </el-input>
         </el-form-item>
         <el-form-item label="是否分享" :label-width="formEditLabelWidth">
@@ -306,7 +313,7 @@ export default {
         </el-form-item>
         <el-form-item v-if="formEditData.shared === 2" label="分享密码" :label-width="formEditLabelWidth">
           <!--<el-input autocomplete="off" disabled value="分享密码开发中，敬请期待。。。" />-->
-          <el-input v-model="formEditData.share_pwd" autocomplete="off" maxlength="8" />
+          <el-input v-model="formEditData.share_pwd" autocomplete="off" maxlength="8"/>
         </el-form-item>
         <el-form-item label="状态" :label-width="formEditLabelWidth">
           <el-radio-group v-model="formEditData.disabled">

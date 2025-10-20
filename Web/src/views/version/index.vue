@@ -88,7 +88,6 @@ export default {
     createVersion() {
       // 创建版本
       addVersion(this.formEditData).then(response => {
-        console.log(response)
         this.fetchData()
         this.dialogEditFormVisible = false
       }).catch(error => {
@@ -105,7 +104,6 @@ export default {
       // 更新版本
       console.log('editVersion ->', data || this.formEditData)
       updateVersion(data || this.formEditData).then(response => {
-        console.log(response)
         this.fetchData()
         this.dialogEditFormVisible = false
       }).catch(error => {
@@ -143,7 +141,6 @@ export default {
       // 删除版本
       console.log('deleteVersion ->', version_id, 'action ->', action)
       deleteVersion({version_id: version_id, action: action}).then(response => {
-        console.log(response)
         this.fetchData()
       })
     },
@@ -189,7 +186,6 @@ export default {
     fetchData() {
       this.listLoading = true
       getVersionList(this.pageFilter).then(response => {
-        console.log(response)
         this.list = response
         if (this.list.length === 0) {
           Message.warning('没有数据可显示！')
