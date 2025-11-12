@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta, timezone
-from typing import Annotated
+from typing import Annotated, Optional
 
 import jwt
 from fastapi import Depends, HTTPException, status
@@ -16,7 +16,8 @@ from .schemas import TokenDataSchema
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 
-oauth2_scheme = OAuth2PasswordBearer(tokenUrl=cfg.AUTH_URL)
+oauth2_scheme = OAuth2PasswordBearer(tokenUrl=cfg.AUTH_URL, refreshUrl=cfg.REFRESH_URL)
+oauth2_scheme_optional = OAuth2PasswordBearer(tokenUrl=cfg.AUTH_URL, refreshUrl=cfg.REFRESH_URL, auto_error=False)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -95,6 +96,17 @@ def create_access_token(data: dict, expires_delta: timedelta | None = None) -> s
     to_encode.update({"exp": expire})
     encoded_jwt = jwt.encode(to_encode, cfg.SECRET_KEY, algorithm=cfg.ALGORITHM)
     return encoded_jwt
+
+
+async def get_current_active_user_or_none(token: Optional[str] = Depends(oauth2_scheme_optional)) -> UserModel | None:
+    """
+    :param token: 用户请求时带的token，没有则返回空
+    :return: UserModel
+    """
+    if not token:
+        return
+
+    return await get_current_active_user(token)
 
 
 async def get_current_active_user(token: Annotated[str, Depends(oauth2_scheme)]) -> UserModel:

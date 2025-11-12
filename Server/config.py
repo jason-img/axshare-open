@@ -61,6 +61,8 @@ TokenSchema
 """
 # 获取token的地址（需要同步修改前端）
 AUTH_URL: str = GLOBAL_PREFIX + f'/user/login'
+# 刷新token的地址（需要同步修改前端）
+REFRESH_URL: str = GLOBAL_PREFIX + f'/user/token/refresh'
 # Token过期时间（天）
 ACCESS_TOKEN_EXPIRE_DAYS: int = int(os.getenv('ACCESS_TOKEN_EXPIRE_DAYS'))
 ACCESS_TOKEN_EXPIRE_DAYS = ACCESS_TOKEN_EXPIRE_DAYS if ACCESS_TOKEN_EXPIRE_DAYS else 7

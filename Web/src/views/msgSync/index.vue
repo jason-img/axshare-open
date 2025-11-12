@@ -81,6 +81,7 @@ export default {
       this.listLoading = true
       editMsg(data).then(response => {
         console.log(response)
+        Message.success('保存成功！')
         this.fetchData()
       }).finally(
         this.listLoading = false
@@ -168,6 +169,7 @@ export default {
 
 .box-card {
   width: 100%;
+  margin-bottom: 15px;
 }
 
 .card-footer {

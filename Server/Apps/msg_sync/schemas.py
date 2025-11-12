@@ -4,6 +4,8 @@ from pydantic import BaseModel
 
 class GetMsgSyncRes(BaseModel):
     id: int
+    user_id: int = 0
+    username: str | None = None
     msg: str
     disabled: bool
     modified_at: datetime

@@ -109,6 +109,7 @@ export const constantRoutes = [
   {
     path: '/msg_sync',
     component: Layout,
+    roles: ['admin'],
     redirect: '/msg_sync/list',
     children: [
       {
